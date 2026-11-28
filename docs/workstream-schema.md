@@ -203,6 +203,7 @@ Both records use the same entry.
 | Session | Its own questions and approvals | You reply to that session. A reply to another session leaves it |
 | Workstream | Command failures, such as a stalled review or failed sign-in | Its subject changes or is removed, the failed command later succeeds, or `stage` takes a new value, which clears them all. With no subject, only the last two apply. The entry survives the session |
 
+- Entries on a session ended as `replaced`, `clear` or `removed` don't count toward `!` or needing you. The record keeps them.
 - "Ready to merge" is not an entry. It is worked out when there is at least one review, all are accepted, and a PR is open.
 - **Unverified:** detecting a reply on each agent. A reply to a question dialog may fire no prompt hook, so the agent clears the entry.
 - Whether herdr supplies any of these fields is **provisional**.
@@ -213,7 +214,7 @@ These rules reproduce the [current tags](2026-11-19-workstream-tag-states.md). N
 
 | Shown | Generated when |
 | --- | --- |
-| `!` | The workstream or the displayed session has an attention entry, or the workstream is ready to merge. A workstream view includes its linked sessions, ignoring entries that [don't count](workstream-ui.md#overview) |
+| `!` | The workstream or the displayed session has an attention entry, or the workstream is ready to merge. A workstream view includes its linked sessions. Entries that [don't count](#attention) are ignored in every case |
 | `PLAN`, `WIP` | `stage` is `plan` or `wip`, even with planned reviews |
 | Review group, such as `L2✓ G2` | `stage` is `review`. One tag per `source`: highest `round`; `✓` if all accepted, `-` if all planned, otherwise in progress |
 | `MERGED` | No PR is open, the latest is merged, and neither `stage` nor any review changed after `merged_at`. It replaces `PLAN`, `WIP` and the review group |
