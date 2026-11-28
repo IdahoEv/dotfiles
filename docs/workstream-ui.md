@@ -39,6 +39,7 @@ Rows:
 
 - every session record;
 - a workstream that needs you and has no lead row to carry it: its lead is ended or confirmed not running (marked "no running lead"), or it has no lead record ("lead unknown");
+- a listed workstream that is gone or can't be read, as below;
 - under herdr, an agent that reports status but has no matching record, marked "untracked" **[D1]**.
 
 One layer 1 derivation produces the rows, groups and marks. It runs on the viewing host, for both `list` and the panel. Each host's [read command](#unresolved-dependencies) supplies its versioned records, and the result and time of each session's running check, run on that host **[D2]** **[D5]**. The other inputs are agent-reported and herdr status, host state and the collector's last-seen copy, where available. A missing live signal gives unknown; a missing check result means it can't be checked.
@@ -57,9 +58,11 @@ A row goes in the first group that matches. Some ended sessions' entries [don't 
 | Ended or unknown | Its record is ended, or no current source says what it is doing. The row says which |
 
 - **Unknown is never shown as Idle.** A missing signal, a failed read and an unreachable host are all unknown.
-- A row goes **stale** when its host is unreachable, a record read fails or times out, or herdr status for an open record disappears with no exit seen. It keeps its last-read values, marked with the time last read. Needs you rows keep their group, so a blocked row doesn't disappear; all others move to Ended or unknown. The mark clears once what was missing is read again.
-- A host can say `connected` while herdr silently drops its rows, for about 43 s in a hang, and herdr's app can keep showing old ones (**Tested**). An ended record or a finished terminal overrides last-seen status. How long to keep an untracked row that disappears is not yet decided.
-- A successful read removes the row of a session record or open-list entry that is no longer there, as after a dismiss. A row also goes when another takes over its workstream's attention. The read command reports what it can't read, including a listed workstream whose record is missing, unreadable or newer; those rows stay, shown as unknown **[D5]**.
+- **Stale applies to a source, not a whole row:** an unreachable host, a failed or timed-out record read, or herdr status that disappears from an open record with no exit seen. With the collector's last-seen copy, that source's last values show, marked with the time last read; without it they are unknown. Other sources keep updating.
+- A stale value can keep a row in Needs you, so a blocked row doesn't disappear, but never places it in Working or Idle. Current sources still place the row, including a newly read attention entry.
+- A host can say `connected` while herdr silently drops its rows, for about 43 s in a hang, and herdr's app can keep showing old ones (**Tested**). A stale mark clears when its source is read again; for herdr status, an ended record or finished terminal also clears it and overrides the old status. How long to keep an untracked row that disappears is not yet decided.
+- A successful read removes any row it no longer produces, such as after a dismiss or a cleared workstream entry. A session record's row stays while the record exists.
+- The read command reports what it can't read **[D5]**. A listed workstream whose record is missing, unreadable or newer has a row shown as unknown; one that is [gone](workstream-schema.md#open-workstream-list) is marked gone instead.
 - Needs you sorts oldest first. Ready to merge has no `since`, so it uses the latest review `updated_at`. Effort and what it holds up are shown, not scored. Whether to compute urgency stays [open](workstream-concept.md#open).
 - You can filter or group by project and host.
 
@@ -114,7 +117,7 @@ All actions are commands. A view offers an action by calling the command, and yo
 - Jump runs on the viewing host, using the record's data. Every other action runs on the host that holds the record. From another host the collector would call it there with `hc exec`; remote writes are **Unverified** **[D5]**. Until proven, the view shows the host and the command to run.
 - A remote action that times out [may have run](herdr-cross-host.md#a-real-network-cut): its result is unknown until the record is read again.
 - How a view or agent with no terminal prompt answers a command's confirmation is not yet designed.
-- An action on a row whose record can't be read is refused until it can.
+- An action that changes a record is refused until that record can be read. Show detail and the jump fallback use last-read values where there are any, marked stale.
 - Native session lists keep their own attach and remove actions. Adding our columns, panels or row actions to `claude agents` isn't [documented](https://code.claude.com/docs/en/agent-view), and none is known for the others. Their remove actions follow the [lifecycle rules](workstream-lifecycle.md#end-and-destroy), which detect only some of them.
 
 **Later, not ruled out:** replying from a row and push notifications. Attention entries already keep the request and its start time, and a collector can see a row enter Needs you. Neither is designed here.
@@ -204,7 +207,7 @@ Cloud sessions and moving a workstream between hosts are out of scope.
 | Session records | Identity, role, purpose, link, state, activity, attention, transcript | Every view | Not built **[D6]**; activity and attention provisional **[D2]** |
 | Workstream records and open list | Work context, reviews, PRs, failures | Overview, Detail, names, statusline | List location tentative; its age is unknown **[D3]** |
 | herdr terminal list and events | Live status, title, host state | Overview, jump | Only `hc` terminals; clears on exit; unreachable rows vanish (**Tested**) |
-| Collector | Records and herdr rows from each host, read times, last-seen copy | Overview and Detail in the herdr panel | Not built **[D5]** |
+| Collector | Records, running-check results and herdr rows from each host, read times, last-seen copy | Overview and Detail in the herdr panel | Not built **[D5]** |
 | Agent's own list or status | Live state for one agent | Native lists; running check | Differs per agent; only `claude agents --json` was seen here |
 | GitHub | PR truth | Sync, merge | Views show the record's copy and make no call to render |
 
