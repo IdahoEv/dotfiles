@@ -31,7 +31,7 @@ Marks: **Tested** (herdr findings), **Seen** (observed on this host), **Help** (
 | Native name and statusline | The agent's own UI | The current session | Ask the agent |
 | Another tool's list view | `claude agents`, `codex agents`, OpenCode tabs | That tool's choice of sessions and layout, with Fovea names and annotations | The tool's own. Fovea can change names, and other things only where a CLI supports it |
 | herdr's own lists and phone app | herdr | Terminals and agent status, without our records | Open a terminal |
-| herdr header (early milestone 2) | A pane above the main window | The most urgent `[!]` item in one or two wide lines | Jump |
+| herdr header (early milestone 2) | A pane above the main window | The most urgent `[!]` item in one or two wide lines, with room for its summary | Jump |
 
 When Enter is pressed in a Fovea herdr panel or tmux view, you [go to the session](#jump). A tool's own list navigates its own way.
 
@@ -68,7 +68,7 @@ The list holds:
 | Question | Attributes |
 | --- | --- |
 | What can I quickly unblock? | `[!]`, with the cause and waiting time |
-| What do I want to work on? | A recognizable slug or goal; project |
+| What do I want to work on? | A recognizable slug or goal; [summary](workstream-templates.md#summary); project |
 | What has gone off the rails? | Cost, time since your last prompt, current action, last output |
 | What can I land soonest? | [What remains](#merge-readiness). No time estimate |
 
@@ -85,6 +85,7 @@ Explicit dependencies between workstreams are left out of the early milestones.
 
 - Names come from the records through your [templates](workstream-templates.md), including in other tools' views. There, a helper's name carries a helper mark, since the tool may not nest it under its lead.
 - Fovea keeps agent and herdr names in step where it can **[D4]** and marks mismatches.
+- Each entry also has a longer one-line [summary](workstream-templates.md#summary), written by an agent and open to your override.
 - A **slug rename** command changes the displayed name. The branch and folder keep theirs. A plain slug such as "outside workflow research" is what makes an entry recognizable.
 
 ## Urgency and status
@@ -266,7 +267,7 @@ If quota has already run out, `/handoff` can't run. The fallback builds a roughe
 | Action | Milestone | Confirms |
 | --- | --- | --- |
 | Show detail, jump, filter, group, expand helpers | 1 | No |
-| Slug rename; clear alert; clear stale | 1 | No |
+| Slug rename; set summary; clear alert; clear stale | 1 | No |
 | Preview a template with sample or live data, including a narrow width, and explain a missing value | 1 | No |
 | Drop a workstream or worktree; dismiss a session | 1 | [One summary](#drop) |
 | Finish (`/finalize`, `/land`) | 1 updates records and list; 2 is faster and closes sessions | As today, [by any route](#confirmations) |
@@ -361,7 +362,7 @@ The collector puts its own deadline on every call and treats a timeout or a newe
 
 | Milestone | Contents |
 | --- | --- |
-| 1 | Records and discovery for all four agents on both hosts; the Triage List and its first urgency order; terminal view, collector and herdr panel, with Detail and jump; attributes, templates, statuslines, and herdr footers where feasible; filtering, grouping and slug rename; readiness with GitHub refresh; stale and quota handling; clear alert, drop and dismiss; finishing that updates records. Done under herdr, with each agent's gaps named in the view or its docs |
+| 1 | Records and discovery for all four agents on both hosts; the Triage List and its first urgency order; terminal view, collector and herdr panel, with Detail and jump; attributes including the summary, templates, [defaults matching today's](workstream-templates.md#default-templates), statuslines, and herdr footers where feasible; filtering, grouping, slug rename and set summary; readiness with GitHub refresh; stale and quota handling; clear alert, drop and dismiss; finishing that updates records. Done under herdr, with each agent's gaps named in the view or its docs |
 | 2 | herdr header early, if herdr works out; `/handoff` first, with takeover from Fovea; faster finishing that closes sessions; parking, editing and cleanup; resume and starting work |
 | 3 | A tmux view of all sessions and workstreams on one host, any agent, with the herdr panel's logic and format, grown from [`agy-tmux`](agy-tmux.md). Earlier if herdr proves inadequate |
 | Later | Better prioritization, eventually ML or agentic; replies from a view, notifications, [future display features](workstream-templates.md#future-possibilities), custom readiness checks, PR history |

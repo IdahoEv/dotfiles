@@ -10,7 +10,7 @@ The library is meant to grow. Whether an agent can supply an item is [declared b
 
 | Group | Items |
 | --- | --- |
-| Work | Project or repo; ticket numbers, chain and URLs; ticket title; slug or goal; full title; branch; working directory |
+| Work | Project or repo; ticket numbers, chain and URLs; ticket title; slug or goal; [summary](#summary); full title; branch; working directory |
 | Session | Agent; host; session type and role; session count; group |
 | Progress | Workstream phase; tags; review rounds and acceptance for each reviewer (local, bot, human); review finding counts |
 | PR | Name, number, URL, state, review decision, check state, merge conflicts. Only the current PR shows; a history command is later |
@@ -25,6 +25,15 @@ The library is meant to grow. Whether an agent can supply an item is [declared b
 The time signals answer different questions: when the agent last spoke, whether it has run away since your last prompt, how long it has waited on you, and whether old work is forgotten.
 
 Cost is there to spot expensive sessions and runaway loops, to judge what a setting such as a lower autocompact threshold does, and to see when you'll need another agent.
+
+### Summary
+
+A one-line description of what a session or workstream is for and aims to do. The slug is three or four words; the summary may use up to a full line when that is clearer.
+
+- An agent writes it. You can override it with a command, and an agent never overwrites your text.
+- A lead shows its workstream's summary; helpers and ad-hoc sessions have their own.
+- It is separate from the full title, which also names the PR.
+- Possible uses are an optional third statusline line, for anyone who finds it worth the space, and the [urgent-item header](workstream-ui.md#surfaces). The default statusline stays at two lines.
 
 ### Several sessions in one workstream
 
@@ -106,12 +115,16 @@ Parts come in the order `{item.format<?|text}`, with flags after the name. Each 
 
 ## Default templates
 
-The simple list is the lowest common denominator. It is used for plain titles and limited agent lists, and to fill a row where capabilities are poor or unknown and you haven't written a template. In a richer place without your template, Fovea uses its best default for that place. To suit a limited place, such as one with a single row color, write a different template for it.
+**In milestone 1 the defaults match today's dotfiles workflow, except where this design changes it.** That includes how tickets and slugs are written in names, project color, and the context and quota color thresholds.
 
-```text
-simple_list:
-  {attention}{tags} {ticket?} {goal<}
-```
+| Default | Lines | Used for |
+| --- | --- | --- |
+| Rich statusline | 2 | Claude's statusline, and the herdr footer that gives other agents one |
+| Rich list title | 1 | One-line list entries that can show color and links |
+| Plain title (`simple_list`) | 1, one color | Places like `claude agents`, where the title is all we can set for a session |
+| List row | Columns | The herdr list pane and the tmux view. Not final |
+
+### Rich statusline
 
 ```yaml
 claude_statusline:        # also the default non-Claude herdr footer
@@ -122,6 +135,36 @@ claude_statusline:        # also the default non-Claude herdr footer
        "5h {quota_5h}", "7d {quota_7d}", "last {last_output.clock?}", "turn {turn.duration?}"]
 ```
 
+### One-line titles
+
+```text
+rich_title:
+  {attention}{tags} {project?} {ticket?} {goal<} {pr?} {git.sync?}
+
+simple_list:
+  {attention}{tags} {ticket?} {goal<}
+```
+
+`rich_title` is a proposal drawn from today's first statusline line, with color and links. `simple_list` carries `[!]`, the phase and review tags, and the ticket and slug.
+
+`simple_list` is also the lowest common denominator. It fills a row where capabilities are poor or unknown and you haven't written a template. In a richer place without your template, Fovea uses its best default for that place. To suit a limited place, write a different template for it.
+
+### List row
+
+The starting point is the `agy-tmux` dashboard's columns. The herdr pane and tmux view share a row design; a second variant, such as a narrow one, is possible. The layout will be designed once we know herdr pane development.
+
+| `agy-tmux` column | Item |
+| --- | --- |
+| `#` | Row number, supplied by the view |
+| Ticket | `{ticket}` |
+| Tags | `{attention}{tags}` |
+| Status | `{status}` |
+| Mem | `{memory}` |
+| Title | `{goal<}` |
+| Last output | `{last_output.text<}` |
+
+Project color applies to the ticket and title, and status is colored by whether it needs you, as in that dashboard. These columns don't yet include cost or time since your last prompt, which the [list should be able to answer](workstream-ui.md#the-triage-list). Seven columns may also be too many for a narrow pane.
+
 ## Where you set templates
 
 You template each of these separately:
@@ -129,7 +172,7 @@ You template each of these separately:
 - plain agent titles;
 - Claude's statusline, line by line;
 - herdr header and footer panes;
-- Fovea's herdr list pane, whose table layout will be designed once we know herdr pane development;
+- the [list row](#list-row) in Fovea's herdr pane and tmux view;
 - other agent lists where supported, such as OpenCode tabs or the Codex agent view.
 
 Each screen has one default, which you can override by agent or by session type (talk, governor, ticket work) in user or project [settings](workstream-config.md). These need to fit with the naming templates already planned there. Detail shows everything and has no template in the first version.

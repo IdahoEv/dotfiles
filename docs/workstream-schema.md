@@ -39,6 +39,8 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | `purpose_source` | `user`, `launcher`, `agent` | with `purpose` | Same | Purpose updates | A guess never overrides you or changes a link | Not recoverable later |
 | `goal` | string | no; unlinked and helpers only | Launcher, agent, or your request | Displays, triage | Saying what the session is for | A transcript summary is costly and unreliable |
 | `goal_source` | `user`, `launcher`, `agent` | with `goal` | Same | Goal updates | A guess never overrides you | Not recoverable later |
+| `summary` | string, one line | no; unlinked and helpers only | Agent, or your command | Displays, triage | A [fuller description](workstream-templates.md#summary) than the goal | Writing it needs the agent |
+| `summary_source` | `user`, `agent` | with `summary` | Same | Summary updates | An agent never overwrites your text | Not recoverable later |
 | `previous_id` | session `id` | no | Start hook after `/clear` | Takeover, transcript lookup | Reaching earlier context | The agent doesn't keep the chain for us |
 | `transcript_path` | absolute path | no | Start hook | Takeover, final log | Handoff and later analysis | Layouts differ and change per agent |
 | `process` | `{pid, started_at}` | no, **provisional** | Start hook | Running check | Telling this process from a reused PID | The process can't be found from the session ID on every agent |
@@ -101,6 +103,8 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | `created_at` | time | yes | Create | Displays, triage | Spotting old, forgotten work | Not recoverable later |
 | `slug` | lowercase words | yes | Create, rename | Naming, displays | [Names](workstream-concept.md#names) | A drafted slug can't be reproduced |
 | `title` | string | no; defaults to the slug | Create, edit command; an agent, without asking, when the goal is clearer than the slug | PR title, displays | The workstream's goal in full | You or the agent state it; a slug is too short to hold it |
+| `summary` | string, one line | no | Agent, or your command | Displays, triage | A [fuller description](workstream-templates.md#summary) than the slug. A lead shows it | Writing it needs the agent |
+| `summary_source` | `user`, `agent` | with `summary` | Same | Summary updates | An agent never overwrites your text | Not recoverable later |
 | `tickets` | list of [tickets](#tickets); may be empty | yes | Kickoff, edit command | Naming, PR, telemetry | Linking and chaining work | Branch names don't reliably hold them |
 | `branch` | string | yes | Create, commands that switch branches | Commands, surprise check | Noticing an unexpected branch | git shows the current branch, not the expected one |
 | `prs` | list of [PRs](#prs); may be empty | yes | PR commands and sync | Commands, displays, lists | Several PRs over one workstream | History, offline display and surprise checks |
@@ -172,6 +176,8 @@ Which keys declare required checks is not yet defined, and the record can't prov
   "id": "ws-9c41e07a52bd",
   "created_at": "2026-11-27T18:55:00Z",
   "slug": "record lifecycles and schemas",
+  "summary": "Define when session and workstream records are created and destroyed, and their v0 fields",
+  "summary_source": "agent",
   "tickets": [
     { "provider": "github", "id": "274" },
     { "provider": "github", "id": "275" }
