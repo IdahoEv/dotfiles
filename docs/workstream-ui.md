@@ -1,6 +1,6 @@
 # Monitoring and managing sessions and workstreams
 
-**One list shows all your agent work, so you can decide what to do without opening each session.** It combines workstreams, worktrees and sessions across Claude Code, Codex, OpenCode and agy, on both your hosts. The first milestone is a step up from today's dotfiles when it can show who needs you and what each piece of work is for, across all four agents under herdr.
+**One of Fovea's primary products is the Triage List (working name): data describing all your agent work, ordered so you can decide what needs attention without opening each session.** It combines workstreams, worktrees and sessions across Claude Code, Codex, OpenCode and agy, on both your hosts. Fovea's terminal, herdr and later tmux lists are views of it, and more views may follow. The first milestone is a step up from today's dotfiles when it can show who needs you and what each piece of work is for, across all four agents under herdr.
 
 This is the target design; none of it is built. Today's ways of finding who needs you, and of keeping context visible in Claude Code, are the minimum to match. The design stays here until its replacement, the Fovea repository, matches dotfiles. [Display templates](workstream-templates.md) covers what each screen shows and how you format it. The [concept](workstream-concept.md), [record lifecycles](workstream-lifecycle.md), [record schemas](workstream-schema.md) and [herdr findings](herdr-cross-host.md) sit underneath. Command names are placeholders.
 
@@ -10,13 +10,14 @@ Marks: **Tested** (herdr findings), **Seen** (observed on this host), **Help** (
 
 | Layer | Provides | Needs herdr or tmux |
 | --- | --- | --- |
-| 1. Records and Fovea commands | Stored state, and every action, from a shell or by asking an agent | No |
-| 2. Native displays | Names, tags and statuslines inside each agent's own UI, as far as it allows | No |
-| 3. Fovea views | A terminal list for one host, a herdr panel across hosts, later a tmux view | Only the panel and tmux view |
+| 1. Records, the Triage List and Fovea commands | Stored state; the list built from it; every action, from a shell or by asking an agent | No |
+| 2. Names and annotations in other tools | Names, tags and statuslines inside each agent's own UI, as far as it allows | No |
+| 3. Fovea views of the list | A terminal view for one host, a herdr panel across hosts, later a tmux view | Only the panel and tmux view |
 
 - herdr is an experiment, not part of the core. Naming, visibility and attention must also work with one agent alone or with tmux.
 - A view holds no state of its own and never reads another display back. Its saved copy of another host's data is disposable.
-- Every Fovea-controlled panel uses the same logic for status, ordering and naming, unless otherwise specified.
+- The list carries each entry's status, order and name, so every Fovea view uses the same logic unless otherwise specified.
+- Where Fovea controls a view, it composes it from the list. Where another tool does, Fovea can't choose what's listed or how it's arranged; it adds names and annotations that help direct your attention.
 
 **Assumptions to revisit for team use:** one person owns all records and alerts, drives every lead, and decides what to drop. Teammates appear only through [merge readiness](#merge-readiness).
 
@@ -24,11 +25,11 @@ Marks: **Tested** (herdr findings), **Seen** (observed on this host), **Help** (
 
 | Surface | Entry points | Displays | Actions |
 | --- | --- | --- | --- |
-| Terminal list | `list`, typed or asked of an agent | [The list](#the-list) for this host | Commands; shows IDs to act on |
-| herdr panel | A herdr pane | The list across hosts, narrow enough to sit beside a conversation | Jump, filter, group, expand helpers, and the [actions](#actions) |
+| Terminal view | `list`, typed or asked of an agent | The [Triage List](#the-triage-list) for this host | Commands; shows IDs to act on |
+| herdr panel | A herdr pane | The Triage List across hosts, narrow enough to sit beside a conversation | Jump, filter, group, expand helpers, and the [actions](#actions) |
 | Detail | Select an entry; `show <id>`; ask the session | Everything about one entry | Jump and the actions for that entry |
 | Native name and statusline | The agent's own UI | The current session | Ask the agent |
-| Native session list | `claude agents`, `codex agents`, OpenCode tabs | That agent's sessions in its own layout | The tool's own. Fovea can change names, and other things only where a CLI supports it |
+| Another tool's list view | `claude agents`, `codex agents`, OpenCode tabs | That tool's choice of sessions and layout, with Fovea names and annotations | The tool's own. Fovea can change names, and other things only where a CLI supports it |
 | herdr's own lists and phone app | herdr | Terminals and agent status, without our records | Open a terminal |
 | herdr header (early milestone 2) | A pane above the main window | The most urgent `[!]` item in one or two wide lines | Jump |
 
@@ -44,7 +45,9 @@ Dotfiles surfaces today, for comparison:
 | [`agy-tmux` dashboard](agy-tmux.md) | agy windows with status, tags, memory, last output; grouping and jump | agy in tmux only; reads status from screen text |
 | iTerm tab color | An alert on a tab | No request or context |
 
-## The list
+## The Triage List
+
+**The list is data, not a screen.** Fovea builds it from the records and other [sources](#data-sources), and every Fovea view reads it. The records remain the only stored session and workstream state; the list is derived from them. "Triage List" is a working name; "Priority List" is the other candidate. Its data format, and whether it is stored or built on demand, are not yet designed **[D13]**.
 
 **An entry is a piece of work, not a session.**
 
@@ -54,28 +57,39 @@ Dotfiles surfaces today, for comparison:
 | Worktree with no record | Every worktree of a known project, so forgotten work shows. Main and deploy checkouts are excluded **[D12]** |
 | Ad-hoc session | A session outside any workstream that Fovea detects running, or that has an unresolved alert. Talk and governor sessions keep their purpose tag |
 
-- A workstream entry shows its lead. Helpers are collapsed behind a disclosure control and show when they need you or you expand them. Where a tool's list can't nest them, the name carries a helper mark.
-- The agent icon is blank when no agent is running, and `?` when Fovea can't tell. Reusing herdr's icons in our pane is **Unverified**.
-- A worktree entry notes any unlinked session in its folder.
-- Sessions on the same ticket are grouped.
-- You can filter and group by project and host.
-- Names come from the records through your [templates](workstream-templates.md). Fovea keeps agent and herdr names in step where it can **[D4]** and marks mismatches.
-- A **slug rename** command changes the displayed name. The branch and folder keep theirs. A plain slug such as "outside workflow research" is what makes an entry recognizable.
+The list holds:
 
-The list has to answer these from the entry itself:
+- each workstream's lead and helpers;
+- each entry's status, [urgency](#urgency-and-status) order and name;
+- a note on a worktree entry about any unlinked session in its folder;
+- grouping of sessions on the same ticket;
+- the [attributes](workstream-templates.md#attributes) that answer these questions:
 
-| Question | Shown |
+| Question | Attributes |
 | --- | --- |
-| What can I quickly unblock? | `[!]` first, with the cause and waiting time |
+| What can I quickly unblock? | `[!]`, with the cause and waiting time |
 | What do I want to work on? | A recognizable slug or goal; project |
 | What has gone off the rails? | Cost, time since your last prompt, current action, last output |
 | What can I land soonest? | [What remains](#merge-readiness). No time estimate |
 
 Explicit dependencies between workstreams are left out of the early milestones.
 
+### How Fovea views show it
+
+- A workstream entry shows its lead. Helpers are collapsed behind a disclosure control and show when they need you or you expand them.
+- The agent icon is blank when no agent is running, and `?` when Fovea can't tell. Reusing herdr's icons in our pane is **Unverified**.
+- `[!]` entries come first, and the questions above can be answered from the entry itself.
+- You can filter and group by project and host.
+
+### Names
+
+- Names come from the records through your [templates](workstream-templates.md), including in other tools' views. There, a helper's name carries a helper mark, since the tool may not nest it under its lead.
+- Fovea keeps agent and herdr names in step where it can **[D4]** and marks mismatches.
+- A **slug rename** command changes the displayed name. The branch and folder keep theirs. A plain slug such as "outside workflow research" is what makes an entry recognizable.
+
 ## Urgency and status
 
-`[!]` entries sort by these groups, then oldest first:
+In milestone 1, `[!]` entries sort by these groups, then oldest first:
 
 | Order | Group |
 | --- | --- |
@@ -84,7 +98,9 @@ Explicit dependencies between workstreams are left out of the early milestones.
 | 3 | Ready to merge |
 | 4 | Quota warnings, so they don't bury the rest |
 
-Below them come working, idle, and ended or unknown entries, then the [stale section](#stale-and-remote-information). **Unknown is never shown as idle.** When herdr and a record disagree about live activity, current herdr status wins; an uncleared alert still shows. Entries are grouped by what their sources report; Fovea computes no other urgency score.
+Below them come working, idle, and ended or unknown entries, then the [stale section](#stale-and-remote-information). **Unknown is never shown as idle.** When herdr and a record disagree about live activity, current herdr status wins; an uncleared alert still shows.
+
+**This order is a starting point. Fovea intends to improve on it, eventually with ML or agentic prioritization.** The ordering belongs to the list, so a better one reaches every Fovea view without changing the views. Neither method is designed here.
 
 **Quota:** nearing a limit you set raises `[!]` on all of that agent's affected sessions, because after the limit the agent may be unable to prepare a handoff **[D10]**. Other [alerting on unusual values](workstream-templates.md#future-possibilities) is later.
 
@@ -103,7 +119,7 @@ Below them come working, idle, and ended or unknown entries, then the [stale sec
 - An unknown or outdated result never counts as passed. The entry shows what remains.
 - Work waiting on a teammate says so without `[!]`.
 - Writing your own conditions is later.
-- **Fovea refreshes PR, check and approval state periodically, at least while a list is open.** Without that it can't notice results or merges that happen on GitHub.
+- **Fovea refreshes PR, check and approval state periodically, at least while a view of the list is open.** Without that it can't notice results or merges that happen on GitHub.
 - A merged workstream awaiting cleanup turns gray with `[DONE]`.
 
 ## Stale and remote information
@@ -119,7 +135,7 @@ Below them come working, idle, and ended or unknown entries, then the [stale sec
 
 - A last report of working or idle is only history; current status is unknown.
 - Older values from another source never pass as current.
-- **Clear stale** empties the section's display. It changes no work or records, and cleared items return if their host does.
+- **Clear stale** removes the stale entries from the list, and so from its views. It changes no work or records, and cleared items return if their host does.
 - A herdr session with no record that disappears follows the same rules.
 - A host can say `connected` while herdr silently drops its rows, for about 43 s in a hang, and herdr's app can keep showing old ones (**Tested**).
 - An unreadable record blocks ordinary edits but not [drop](#drop).
@@ -260,9 +276,9 @@ If quota has already run out, `/handoff` can't run. The fallback builds a roughe
 
 Until the milestone 2 commands exist, you start and switch agents with today's commands or by asking one.
 
-## Native displays
+## Names and annotations in other tools
 
-The baseline is a short name built by the [simple template](workstream-templates.md#default-templates). Where a name can't be set, the statusline carries context; where neither works, ask the session to `show` it.
+These direct your attention in views Fovea doesn't compose. The baseline is a short name built by the [simple template](workstream-templates.md#default-templates). Where a name can't be set, the statusline carries context; where neither works, ask the session to `show` it.
 
 | Agent | Setting the name | Statusline | Gap or risk |
 | --- | --- | --- | --- |
@@ -297,7 +313,7 @@ Resuming any of these while it is already running is **Unverified**.
 | Environment | Find who needs you | Context | Jump | Switch lead | Fallback |
 | --- | --- | --- | --- | --- | --- |
 | One agent's own UI | Its list, plus `!` in names | Name, statusline, asking | Its own | Ask a session | `list`, `show` |
-| One host, no herdr | Terminal list; a tmux view later | `show` | Claude attach **[D9]** | Command | Jump fallback |
+| One host, no herdr | Terminal view; a tmux view later | `show` | Claude attach **[D9]** | Command | Jump fallback |
 | One host under herdr | Panel with live status | Panel, Detail | herdr terminal **[D1]** | Command; launching into a herdr terminal is **Unverified** | Jump fallback |
 | Another host through herdr | Panel through a collector **[D5]** | Detail from that host | `hc attach machine/terminal` (**Help**) **[D1]** | Provisional | Stale section; host, folder, command |
 | Outside herdr terminals | Records and agent discovery. herdr reported nothing for `claude agents`, or Claude in tmux (**Tested**) | Detail | Claude attach **[D9]** | As above | Jump fallback |
@@ -321,7 +337,7 @@ Cloud sessions are out of scope for now.
 | herdr terminals and events | Live status, title, host state | herdr terminals only; cleared on exit; unreachable rows vanish (**Tested**) |
 | Collector | Each host's records, running checks, herdr rows, read times and last copy | Not built **[D5]** |
 
-The collector puts its own deadline on every call and treats a timeout or a newer record version as unknown ([evidence](herdr-cross-host.md#what-the-collector-and-records-need)). One shared piece of code turns these sources into entries for every Fovea view.
+The collector puts its own deadline on every call and treats a timeout or a newer record version as unknown ([evidence](herdr-cross-host.md#what-the-collector-and-records-need)). One shared piece of code builds the Triage List from these sources. A list can only cover the hosts whose data reaches it, so without a collector it covers one host.
 
 ## Unresolved dependencies
 
@@ -333,21 +349,22 @@ The collector puts its own deadline on every call and treats a timeout or a newe
 | D4 | Renaming a session from a script, per agent | Names can lag; mismatches are marked |
 | D5 | A host read command, the collector, and remote writes through `hc exec` | Cross-host views show only live herdr data; manage on the owning host |
 | D6 | Record hooks, and record writes from agent sandboxes | A session without a record appears only through discovery or herdr |
-| D7 | Whether each agent reliably writes its own alert | Rely on herdr or the native list |
+| D7 | Whether each agent reliably writes its own alert | Rely on herdr or the tool's own list |
 | D8 | The name the phone app shows | Phone context unconfirmed |
 | D9 | Telling a Claude background session from an interactive one from outside | Jump uses the fallback |
 | D10 | Quota, cost and other usage values per agent | Show `NA`; no quota warning for that agent |
 | D11 | Finding each agent's sessions outside herdr | "Every session" is incomplete for that agent |
 | D12 | How Fovea learns which projects and folders to scan | Only projects with records are scanned |
+| D13 | The Triage List's data format, and whether it is stored or built on demand | No other view can rely on it |
 
 ## Milestones
 
 | Milestone | Contents |
 | --- | --- |
-| 1 | Records and discovery for all four agents on both hosts; terminal list, collector and herdr panel with the list, urgency, Detail and jump; attributes, templates, statuslines, and herdr footers where feasible; filtering, grouping and slug rename; readiness with GitHub refresh; stale and quota handling; clear alert, drop and dismiss; finishing that updates records. Done under herdr, with each agent's gaps named in the view or its docs |
+| 1 | Records and discovery for all four agents on both hosts; the Triage List and its first urgency order; terminal view, collector and herdr panel, with Detail and jump; attributes, templates, statuslines, and herdr footers where feasible; filtering, grouping and slug rename; readiness with GitHub refresh; stale and quota handling; clear alert, drop and dismiss; finishing that updates records. Done under herdr, with each agent's gaps named in the view or its docs |
 | 2 | herdr header early, if herdr works out; `/handoff` first, with takeover from Fovea; faster finishing that closes sessions; parking, editing and cleanup; resume and starting work |
 | 3 | A tmux view of all sessions and workstreams on one host, any agent, with the herdr panel's logic and format, grown from [`agy-tmux`](agy-tmux.md). Earlier if herdr proves inadequate |
-| Later | Replies from the list, notifications, [future display features](workstream-templates.md#future-possibilities), custom readiness checks, PR history |
+| Later | Better prioritization, eventually ML or agentic; replies from a view, notifications, [future display features](workstream-templates.md#future-possibilities), custom readiness checks, PR history |
 
 **Milestone 1 is large, so it starts by testing D11, D5 and D1.** A failure there changes what one list can show.
 

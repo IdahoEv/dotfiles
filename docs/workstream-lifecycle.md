@@ -213,5 +213,5 @@ Nothing here is repaired automatically. Removing unlinked records and broken lin
 | Anything a drop couldn't remove | Reported, and the entry stays. Retry or clean up by hand. |
 | Session whose identity is lost: resumed after its record was destroyed, or an unmatched `/clear` | It is ad-hoc. Declare its purpose, or tell it which workstream to take over. |
 | Missing or pruned transcript | Handoff proceeds without it. |
-| Worktree with no workstream record | It still shows in the [list](workstream-ui.md#the-list). Ask for a record, or drop it. |
+| Worktree with no workstream record | It still shows in the [list](workstream-ui.md#the-triage-list). Ask for a record, or drop it. |
 | Workstream with no session records, including all that predate them | The lead check asks before filling the role. |

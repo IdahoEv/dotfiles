@@ -300,7 +300,7 @@ Every reader must handle v0 before any command writes it. That includes code out
 
 ## Left out
 
-`model`, `effort`, context, quota and cost change often, so displays take them from [latest readings](workstream-templates.md#where-values-come-from) kept apart from the records. `host` and base branch: no use for them in a record is established. Also out: a snapshot format and general step status.
+`model`, `effort`, context, quota and cost change often, so displays take them from [latest readings](workstream-templates.md#where-values-come-from) kept apart from the records. `host` and base branch: no use for them in a record is established. Also out: the data format of the [Triage List](workstream-ui.md#the-triage-list), any other snapshot format, and general step status.
 
 ## Effect on related work
 
@@ -308,7 +308,7 @@ None of these is edited here.
 
 | Item | Effect |
 | --- | --- |
-| [#270](https://github.com/IdahoEv/dotfiles/issues/270) sessions list | Its `sessions[]` list is replaced by session records and a one-way link. `log_path` becomes `transcript_path`. `model`, `effort`, `host`, `started_at`, `ended_at` and `context_dir` are dropped; an end is recorded without its time. Unmet as written: `sessions[]` and the version bump (AC 1), the model, effort and host flags (AC 2), recording at launch (AC 3), last-seen values (AC 4), the snapshot lookup (AC 5) and the tests that depend on that shape (AC 6). Per-agent hook gaps still apply. |
+| [#270](https://github.com/IdahoEv/dotfiles/issues/270) sessions list | Its `sessions[]` list is replaced by session records and a one-way link. `log_path` becomes `transcript_path`. `started_at` is kept. `model`, `effort`, `host`, `ended_at` and `context_dir` are dropped; an end is recorded without its time. Unmet as written: `sessions[]` and the version bump (AC 1), the model, effort and host flags (AC 2), recording at launch (AC 3), last-seen values (AC 4), the snapshot lookup (AC 5) and the tests that depend on that shape (AC 6). Per-agent hook gaps still apply. |
 | [#164](https://github.com/IdahoEv/dotfiles/issues/164) talk and iteration | Conflicts: a talk has no workstream until promoted; there is one kind and no key aliases; takeover replaces its resume script. A rename keeps the old branch and worktree names instead of moving them. Its prune sweep isn't part of these lifecycles. |
 | [#255](https://github.com/IdahoEv/dotfiles/pull/255) tag states (merged) | Tags become output. Review counts and tag strings merge into per-reviewer entries. Stored stages are `plan`, `wip`, `review`. `[L- G-]` no longer shows before a review starts. Workstream failures and the ready-to-merge `!` survive a prompt. A review or PR change clears only the failures about it. Session names stop being parsed for state. |
 | [PR #262](https://github.com/IdahoEv/dotfiles/pull/262) layered settings | Its JSON files and `.workstreams/` folder differ from [workstream-config.md](workstream-config.md), which it marks superseded; expect an edit conflict. Nested `settings` works with either. It preserves key aliases, which v0 drops. |

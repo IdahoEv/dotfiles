@@ -117,12 +117,12 @@ A change is **expected** only when it fits the next step on the happy path and l
 
 ## Open
 
-- A format for any status report. No reader of a snapshot has been settled.
+- The data format of the [Triage List](workstream-ui.md#the-triage-list), a primary product that views read, and the format of any other status report.
 - Whether to track the status of steps other than reviews.
 - Session storage: whether herdr already covers it, and whether sandboxed agents can write to the folder. Age alone does not show that a session is dead.
 - The unverified agent signals in [record lifecycles](workstream-lifecycle.md#triggers-by-agent).
 - Where workstreams live: the worktree is the current decision. A per-host folder remains an option now that sessions need one.
 - Collecting records from other hosts. The [UI design](workstream-ui.md#layers) uses a collector feeding a herdr panel, as [herdr-cross-host.md](herdr-cross-host.md) recommends; its [unresolved dependencies](workstream-ui.md#unresolved-dependencies) remain open.
-- Attention: the [UI design](workstream-ui.md#urgency-and-status) orders by type, then age. Whether anything more is needed.
+- Prioritization: the [first order](workstream-ui.md#urgency-and-status) is by type, then age. How to improve it, eventually with ML or agentic ranking.
 - The rest of the settings layer design in [workstream-config.md](workstream-config.md), which is still to be reviewed.
 - Changing existing tickets and open PRs to fit this model; [their effects](workstream-schema.md#effect-on-related-work) are listed.
