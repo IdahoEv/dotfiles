@@ -70,6 +70,9 @@ agents/  commands/  skills/
 | PR | `openpr_provider`, PR title/body templates | `start-ticket.conf`, `open-pr.sh`, `pr_body.py` |
 | Commit and ticket text | message templates, ticket-writing rules | prose, scattered |
 | Project color | `color`, richer rules | `start-ticket.conf`, `tools/project-colors` |
+| Display templates | Per screen, with agent and session-type overrides ([templates](workstream-templates.md)); width, currency | new |
+| Merge readiness | Which [built-in conditions](workstream-ui.md#merge-readiness) are required | new |
+| Quota warning | Per-agent threshold | new |
 | Worktree sync | `link`/`copy` manifest | `.worktree-sync` |
 | Tests | FAST/FULL commands, test-file regex | CLAUDE.md prose, `WF_TEST_RE` |
 | Review chain | reviewer set, per-reviewer model, `review_max_rounds`, lens skips, unattended mode | agent frontmatter, `reviewer-model.sh`, `review-unattended.sh` |

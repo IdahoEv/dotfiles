@@ -1,238 +1,354 @@
 # Monitoring and managing sessions and workstreams
 
-**All data and actions live in the session and workstream records and the commands over them; every screen is a view of those.** The workflow works inside one agent's own session list with no herdr or tmux. A terminal list adds one view of a host, and a herdr panel adds one view across hosts. The first milestone is finding who needs you, seeing what a session is for, and jumping to it, for all four agents under herdr.
+**One list shows all your agent work, so you can decide what to do without opening each session.** It combines workstreams, worktrees and sessions across Claude Code, Codex, OpenCode and agy, on both your hosts. The first milestone is a step up from today's dotfiles when it can show who needs you and what each piece of work is for, across all four agents under herdr.
 
-This is the target design; none of it is built. It builds on the [concept](workstream-concept.md), [record lifecycles](workstream-lifecycle.md), [record schemas](workstream-schema.md) and [herdr findings](herdr-cross-host.md). Command names here are placeholders. The dotfiles features for finding who needs you and, in Claude Code, remembering context are the minimum to match.
+This is the target design; none of it is built. Today's ways of finding who needs you, and of keeping context visible in Claude Code, are the minimum to match. The design stays here until its replacement, the Fovea repository, matches dotfiles. [Display templates](workstream-templates.md) covers what each screen shows and how you format it. The [concept](workstream-concept.md), [record lifecycles](workstream-lifecycle.md), [record schemas](workstream-schema.md) and [herdr findings](herdr-cross-host.md) sit underneath. Command names are placeholders.
 
-Marks: **Tested** (in the herdr findings), **Seen** (observed on this host), **Help** (local `--help` or command listing, behavior not run), **Repo** (what current code or an adapter does or states), **Doc** (vendor documentation), **3P** (third party), **Unverified**, **Gap** (no known way). **[D*n*]** points to an [unresolved dependency](#unresolved-dependencies).
+Marks: **Tested** (herdr findings), **Seen** (observed on this host), **Help** (local `--help`, behavior not run), **Repo** (what current code does), **Doc** (vendor documentation), **3P** (third party), **Unverified**, **Gap** (no known way). **[D*n*]** points to an [unresolved dependency](#unresolved-dependencies).
 
 ## Layers
 
 | Layer | Provides | Needs herdr or tmux |
 | --- | --- | --- |
-| 1. Records and workstream commands | All stored state and every action, run from a shell or by asking in any agent session | No |
-| 2. Native displays | Names, tags and statuslines generated from the records inside each agent's own UI, as far as it allows | No |
-| 3. Cross-session views | A terminal list for one host; a herdr panel fed by a collector for several hosts. A tmux dashboard can be added later on the same commands | Panel and collector only |
+| 1. Records and Fovea commands | Stored state, and every action, from a shell or by asking an agent | No |
+| 2. Native displays | Names, tags and statuslines inside each agent's own UI, as far as it allows | No |
+| 3. Fovea views | A terminal list for one host, a herdr panel across hosts, later a tmux view | Only the panel and tmux view |
 
-A view never holds state of its own or reads another display back. The collector's last-seen copy is derived and disposable.
+- herdr is an experiment, not part of the core. Naming, visibility and attention must also work with one agent alone or with tmux.
+- A view holds no state of its own and never reads another display back. Its saved copy of another host's data is disposable.
+- Every Fovea-controlled panel uses the same logic for status, ordering and naming, unless otherwise specified.
+
+**Assumptions to revisit for team use:** one person owns all records and alerts, drives every lead, and decides what to drop. Teammates appear only through [merge readiness](#merge-readiness).
 
 ## Surfaces
 
-| Surface | Entry points | Displays |
+| Surface | Entry points | Displays | Actions |
+| --- | --- | --- | --- |
+| Terminal list | `list`, typed or asked of an agent | [The list](#the-list) for this host | Commands; shows IDs to act on |
+| herdr panel | A herdr pane | The list across hosts, narrow enough to sit beside a conversation | Jump, filter, group, expand helpers, and the [actions](#actions) |
+| Detail | Select an entry; `show <id>`; ask the session | Everything about one entry | Jump and the actions for that entry |
+| Native name and statusline | The agent's own UI | The current session | Ask the agent |
+| Native session list | `claude agents`, `codex agents`, OpenCode tabs | That agent's sessions in its own layout | The tool's own. Fovea can change names, and other things only where a CLI supports it |
+| herdr's own lists and phone app | herdr | Terminals and agent status, without our records | Open a terminal |
+| herdr header (early milestone 2) | A pane above the main window | The most urgent `[!]` item in one or two wide lines | Jump |
+
+When Enter is pressed in a Fovea herdr panel or tmux view, you [go to the session](#jump). A tool's own list navigates its own way.
+
+Dotfiles surfaces today, for comparison:
+
+| Existing surface (**Repo**) | Shows | Gap against this design |
 | --- | --- | --- |
-| Overview | `list` in a shell or asked for in a session; the herdr panel | One row per thing to triage |
-| Detail | Selecting a row; `show <id>`; "show this workstream" in a session | One session, its workstream and the other linked sessions |
-| Native name and statusline | The agent's own UI | The current session only |
-| Native session list | `claude agents`, `codex agents`, OpenCode tabs; agy has none known | That agent's sessions, with its own status |
-| herdr app, desktop and phone | herdr's own lists | Terminals and agent status, with no workstream records of its own |
+| Claude statusline | Project, name, tags, PR, sync, reviews, model, effort, context, limits | Claude only; fixed layout; no cost |
+| agy statusline | Git state, agent state, PR, review rounds, model, context, sandbox, tasks | Doesn't read the workstream record |
+| Claude agent view names | Tags and ticket label, rewritten by scripts | Claude background sessions only |
+| [`agy-tmux` dashboard](agy-tmux.md) | agy windows with status, tags, memory, last output; grouping and jump | agy in tmux only; reads status from screen text |
+| iTerm tab color | An alert on a tab | No request or context |
 
-Two surfaces exist today beside these. This design doesn't change either.
+## The list
 
-| Existing surface | Shows | Source | Status here |
-| --- | --- | --- | --- |
-| [`agy-tmux` dashboard](agy-tmux.md) (**Repo**) | agy tmux windows as waiting, working, idle or exited; grouping, jump to window, memory | tmux pane text and activity, `.workstream.json`, optional memory command | Whether it is part of the minimum to match, and how it relates to the later tmux dashboard and the [roadmap's `ws-tmux`](workstream-roadmap.md#phases), is undecided |
-| iTerm tab color (**Repo**) | An alert on one terminal tab | Agent hooks | An alert only; holds no request or context |
+**An entry is a piece of work, not a session.**
 
-### Overview
-
-Rows:
-
-- every session record;
-- a workstream that needs you and has no lead row to carry it: its lead is ended or confirmed not running (marked "no running lead"), or it has no lead record ("lead unknown");
-- a listed workstream that is gone or can't be read, as below;
-- under herdr, an agent that reports status but has no matching record, marked "untracked" **[D1]**.
-
-One layer 1 derivation produces the rows, groups and marks. It runs on the viewing host, for both `list` and the panel. Each host's [read command](#unresolved-dependencies) supplies its versioned records, and the result and time of each session's running check, run on that host **[D2]** **[D5]**. The other inputs are agent-reported and herdr status, host state and the collector's last-seen copy, where available. A missing live signal gives unknown; a missing check result means it can't be checked.
-
-A workstream needs you when it has an attention entry or is [ready to merge](workstream-schema.md#attention). Exactly one row carries that: the lead's row while its record is open and the lead isn't confirmed not running, marked "lead unknown" if it can't be checked; otherwise the workstream's own row.
-
-An open workstream that doesn't need you may have no row. `list --workstreams`, and the same filter in the panel, shows every one in this host's [open-workstream list](workstream-schema.md#open-workstream-list), with or without sessions; other hosts' need the collector **[D5]**.
-
-A row goes in the first group that matches. Some ended sessions' entries [don't count](workstream-schema.md#attention); Detail still shows them.
-
-| Group | A row is here when |
+| Entry | When |
 | --- | --- |
-| Needs you | It has an attention entry that counts, it carries a workstream that needs you, or the agent or herdr reports it blocked |
-| Working | A current source says it is working |
-| Idle | A current source says it is idle or finished its turn |
-| Ended or unknown | Its record is ended, or no current source says what it is doing. The row says which |
+| Workstream | Every open one, with or without an agent or a worktree |
+| Worktree with no record | Every worktree of a known project, so forgotten work shows. Main and deploy checkouts are excluded **[D12]** |
+| Ad-hoc session | A session outside any workstream that Fovea detects running, or that has an unresolved alert. Talk and governor sessions keep their purpose tag |
 
-- **Unknown is never shown as Idle.** A missing signal, a failed read and an unreachable host are all unknown.
-- **Stale applies to a source, not a whole row:** an unreachable host, a failed or timed-out record read, or herdr status that disappears from an open record with no exit seen. With the collector's last-seen copy, that source's last values show, marked with the time last read; without it they are unknown. Other sources keep updating.
-- A stale value can keep a row in Needs you, so a blocked row doesn't disappear, but never places it in Working or Idle. Current sources still place the row, including a newly read attention entry. After herdr status is lost this way, the record's `activity` counts only if updated after the loss.
-- A host can say `connected` while herdr silently drops its rows, for about 43 s in a hang, and herdr's app can keep showing old ones (**Tested**). A stale mark clears when the missing value is read again; for herdr status, an ended record or finished terminal also clears it and overrides the old status. How long to keep an untracked row that disappears is not yet decided.
-- A successful record or list read removes any row those sources no longer produce, such as after a dismiss or a cleared workstream entry. This doesn't cover untracked rows. A session record's row stays while the record exists.
-- The read command reports what it can't read **[D5]**. A listed workstream whose record is missing, unreadable or newer has a row shown as unknown; one that is [gone](workstream-schema.md#open-workstream-list) is marked gone instead. How a gone workstream's row and list entry are cleared is not yet designed.
-- Needs you sorts oldest first. Ready to merge has no `since`, so it uses the latest review `updated_at`. Effort and what it holds up are shown, not scored. Whether to compute urgency stays [open](workstream-concept.md#open).
-- You can filter or group by project and host.
+- A workstream entry shows its lead. Helpers are collapsed behind a disclosure control and show when they need you or you expand them. Where a tool's list can't nest them, the name carries a helper mark.
+- The agent icon is blank when no agent is running, and `?` when Fovea can't tell. Reusing herdr's icons in our pane is **Unverified**.
+- A worktree entry notes any unlinked session in its folder.
+- Sessions on the same ticket are grouped.
+- You can filter and group by project and host.
+- Names come from the records through your [templates](workstream-templates.md). Fovea keeps agent and herdr names in step where it can **[D4]** and marks mismatches.
+- A **slug rename** command changes the displayed name. The branch and folder keep theirs. A plain slug such as "outside workflow research" is what makes an entry recognizable.
 
-| Column | Source |
+The list has to answer these from the entry itself:
+
+| Question | Shown |
 | --- | --- |
-| Needs-you mark, request, waiting time | Attention entries `request`, `since`; herdr `status` and `status_ms` **[D2]** |
-| Effort, holds up | Attention `effort`, `holds_up`. Records only |
-| Tags | [Generated displays](workstream-schema.md#generated-displays) |
-| Name or goal | Workstream `slug` for a lead; else session `goal`, then herdr or agent title |
-| Agent, role, purpose, project | Session `tool`, `role`, `purpose`, `repo` |
-| Activity | herdr status while current, else `activity` if it counts **[D2]** |
-| Host, data age | Collector's host and read time; `updated_at` **[D3]** |
+| What can I quickly unblock? | `[!]` first, with the cause and waiting time |
+| What do I want to work on? | A recognizable slug or goal; project |
+| What has gone off the rails? | Cost, time since your last prompt, current action, last output |
+| What can I land soonest? | [What remains](#merge-readiness). No time estimate |
 
-When herdr and a record disagree about live status, herdr wins while its status is current. An attention entry still shows until it is cleared.
+Explicit dependencies between workstreams are left out of the early milestones.
 
-### Detail
+## Urgency and status
 
-| Block | Shows |
+`[!]` entries sort by these groups, then oldest first:
+
+| Order | Group |
 | --- | --- |
-| Session | Goal, agent, purpose, role, state and end reason, activity, attention, folder, host, transcript path, earlier session, data age |
-| Workstream | Title, tickets, branch, PRs, stage and its age, each reviewer's status, round and age, attention, setting overrides, group |
-| Linked sessions | Agent, role, state and activity of each; which is lead |
+| 1 | Permission requests and questions |
+| 2 | Other requests and failures, such as plan approval, a stalled review or failed cleanup. Requests of unknown type go here |
+| 3 | Ready to merge |
+| 4 | Quota warnings, so they don't bury the rest |
 
-It works with no agent running. Record fields come from the two records, and the linked sessions from a query by `workstream_id`. PR state is the record's last copy and is labelled as such; GitHub stays authoritative. A workstream with no readable record shows as unknown, not finished.
+Below them come working, idle, and ended or unknown entries, then the [stale section](#stale-and-remote-information). **Unknown is never shown as idle.** When herdr and a record disagree about live activity, current herdr status wins; an uncleared alert still shows. Entries are grouped by what their sources report; Fovea computes no other urgency score.
 
-### Native displays
+**Quota:** nearing a limit you set raises `[!]` on all of that agent's affected sessions, because after the limit the agent may be unable to prepare a handoff **[D10]**. Other [alerting on unusual values](workstream-templates.md#future-possibilities) is later.
 
-The baseline is a short name carrying the [tags](workstream-schema.md#generated-displays) and slug, such as `[!][L2✓ G1][PR] workstream ui design`. A helper's name adds a helper mark, and its goal if it has one, to tell it from the lead. An unlinked session uses its goal. Whichever command changes a record regenerates the name. Where a name can't be set, the statusline carries the context; where neither works, you ask the session to `show` it.
+## Merge readiness
 
-| Agent | Setting the name | Statusline | Gap or risk |
-| --- | --- | --- | --- |
-| Claude Code | `--name` at launch, `/rename`; today `agent-phase.sh` rewrites it for background sessions (**Repo**) | Custom script, shows the record today (**Repo**) | The rewrite uses `state.json`, which the [docs](https://code.claude.com/docs/en/agent-view) call unstable. No other way to rename from a script is known **[D4]** |
-| Codex | `thread/name/set`, used today at launch and by hand (**Repo**) | Built-in fields only (**3P**); showing record fields is **Unverified** | Names aren't updated on record changes today. herdr showed a name with `\| work` appended (**Tested**) |
-| OpenCode | `--title` at launch (**Help**); rename tool inside a session (**Repo**) | **Gap** without a plugin | Renaming from outside the session is **Unverified** **[D4]** |
-| agy | **Gap**: it set no title (**Tested**) | Custom script (**Repo**); gets the session title, read-only ([**Doc**](https://antigravity.google/docs/cli/statusline)) | Today's script doesn't read the record. Context depends on adding that |
+"Ready to merge" raises `[!]` even with no agent running. It means every condition your settings require has passed, and the work is waiting for you. Settings choose from built-in conditions at the user or project [layer](workstream-config.md#layers):
 
-## Actions
+| Condition | Example: solo project | Example: team project |
+| --- | --- | --- |
+| Required local and bot reviews accepted | Your chosen cycles | Bot cycles may not be required |
+| Tests or checks pass | Yes | Per project |
+| Another person approves | No | Yes |
+| No conflicts; nothing uncommitted or unpushed | Yes | Yes |
 
-All actions are commands. A view offers an action by calling the command, and you can ask any agent session to run it. Confirmations come from the command, so they are the same everywhere.
+- An open PR is always required. Your own approval is not a condition.
+- An unknown or outdated result never counts as passed. The entry shows what remains.
+- Work waiting on a teammate says so without `[!]`.
+- Writing your own conditions is later.
+- **Fovea refreshes PR, check and approval state periodically, at least while a list is open.** Without that it can't notice results or merges that happen on GitHub.
+- A merged workstream awaiting cleanup turns gray with `[DONE]`.
 
-| Action | Milestone | Offered from | Confirms or refuses |
-| --- | --- | --- | --- |
-| Show detail | 1 | Overview, shell, session | None |
-| Jump to session | 1 | Overview, Detail, shell | See [jump](#jump) |
-| Switch lead | 2 | Workstream row or Detail, shell, governor, a new session in the worktree | [Lead check and takeover](workstream-lifecycle.md#lead-check-and-takeover) |
-| Dismiss session | 2 | Session row or Detail, shell, session | None; [destroys the record at once](workstream-lifecycle.md#end-and-destroy) |
-| Finish workstream | 2 | Detail, shell, session | [Finish rules](workstream-lifecycle.md#workstream-record) |
-| Drop workstream | 2 | Detail, shell, session | Asks [separately about each thing](workstream-lifecycle.md#workstream-record) it would close or delete |
-| Edit title, slug, tickets, group, settings, purpose or goal | 2 | Detail, shell, plain words in a session | Weakening a required check needs your approval |
+## Stale and remote information
 
-- An action on an untracked row is limited to jumping to its herdr terminal. On a workstream row, jump is absent.
-- Jump runs on the viewing host, using the record's data. Every other action runs on the host that holds the record. From another host the collector would call it there with `hc exec`; remote writes are **Unverified** **[D5]**. Until proven, the view shows the host and the command to run.
-- A remote action that times out [may have run](herdr-cross-host.md#a-real-network-cut): its result is unknown until the record is read again.
-- How a view or agent with no terminal prompt answers a command's confirmation is not yet designed.
-- An action that changes a record is refused until that record can be read. Show detail and jump use last-read values where there are any, marked stale.
-- Native session lists keep their own attach and remove actions. Adding our columns, panels or row actions to `claude agents` isn't [documented](https://code.claude.com/docs/en/agent-view), and none is known for the others. Their remove actions follow the [lifecycle rules](workstream-lifecycle.md#end-and-destroy), which detect only some of them.
+**Every report from another host is a guide that could be wrong,** whether it came through herdr or Fovea. It shows right away. Before connecting to, stopping, dropping or replacing a remote session, Fovea confirms the session is what it believes it to be, and shows an error if not.
 
-**Later, not ruled out:** replying from a row and push notifications. Attention entries already keep the request and its start time, and a collector can see a row enter Needs you. Neither is designed here.
+| Situation | Shown |
+| --- | --- |
+| A report can't be substantiated, such as when a host is down | The entry moves to the **stale section** with its last report, including any `[!]`, and when it was read |
+| Fresh data arrives, or the host returns | It replaces the matching stale entry; current entries repopulate |
+| Only one source fails | The entry stays in the main list while another source substantiates it. Only the old values are marked stale |
+| Never reported | Unknown |
+
+- A last report of working or idle is only history; current status is unknown.
+- Older values from another source never pass as current.
+- **Clear stale** empties the section's display. It changes no work or records, and cleared items return if their host does.
+- A herdr session with no record that disappears follows the same rules.
+- A host can say `connected` while herdr silently drops its rows, for about 43 s in a hang, and herdr's app can keep showing old ones (**Tested**).
+- An unreadable record blocks ordinary edits but not [drop](#drop).
+
+## Attention
+
+| Event | The session's own alerts |
+| --- | --- |
+| You reply to that session | Clear |
+| You exit it, run `/clear`, or remove it from the agent's list | Clear |
+| It stops unexpectedly, such as a crash or host restart | Stay until you resolve them, marked "ended while asking" |
+| Fovea can't tell how it ended | Stay until you resolve them |
+| You switch the lead | Earlier requests clear; you repeat any you still need. New ones from an old agent that is running, or may be, still show under the entry |
+
+Alerts about the work itself, such as a stalled review or ready to merge, survive any session ending.
+
+Fovea can't always recognize your exit: Codex gives one [end reason](workstream-lifecycle.md#codex-end-events) for several endings, and no clean-exit signal is known for OpenCode or agy **[D2]**.
+
+To resolve a kept alert:
+
+- **Resume and answer,** where possible. In milestone 1 Fovea shows the resume command; one-step resume is milestone 2.
+- **Clear alert:** removes the flag and keeps the session, the work and the record of the question. A new request raises `[!]` again.
+- **[Drop](#drop)** the work.
+
+Rarer situations need no predefined recovery; work them through with an agent or by hand.
+
+## Drop
+
+**Drop throws work out so you can start clean.** When resuming and saying "continue" doesn't quickly work, investigating usually costs more than starting over.
+
+| You drop | What happens |
+| --- | --- |
+| A workstream, or a worktree with no record | Stops its sessions; clears alerts; removes the worktree, local and remote branches, and the records; closes any open PR without merging |
+| A session outside a workstream | Stops and dismisses it; leaves its folder alone |
+| A helper | Stops and dismisses only the helper |
+
+- One summary, one confirmation. The summary lists what will be removed, including uncommitted and untracked files, unpushed commits, and every session in the folder that is running or can't be checked, linked or not. Deleted local work may be unrecoverable.
+- The ticket stays open.
+- If something can't be stopped or removed, Fovea reports what is left and what you must do, keeps the entry, and reports no success. It never deletes a worktree where a session may still be running without saying so in the confirmed summary.
+- For broken or unreadable work, it shows what it could and couldn't verify, and removes only what it can positively identify.
+- Until remote control is proven **[D5]**, a drop on another host gives you the command to run there.
+- There is no feature for keeping partial work. Handle that by hand, or use clear alert if you only want the flag gone.
+
+## Confirmations
+
+| Where the action starts | How you approve |
+| --- | --- |
+| A terminal | At its prompt |
+| A Fovea panel or view | Inside the view |
+| Asking an agent, including from your phone | The agent shows the summary and waits for your reply |
+| An unattended process | It can't ask, so Fovea refuses and changes nothing |
+
+- If what would be affected changes before you approve, such as a new uncommitted file or a session starting, Fovea shows a new summary and asks again.
+- "Drop this workstream" starts the action; it doesn't approve a summary you haven't seen.
+- **Limit:** when an agent relays your answer, Fovea may not be able to prove it came from you. The agent's instructions require it to wait, which is not a technical guarantee.
+
+## Sessions and workstreams
+
+### Identity
+
+| You | Result |
+| --- | --- |
+| Start through Fovea for a workstream | The session gets the workstream and role you asked for |
+| Start an agent yourself, then tell it to take over a workstream | It uses the takeover steps |
+| Start an agent yourself and say nothing | No link, lead check or role change, even inside a worktree |
+| Resume, compact or `/clear` a session Fovea knows | It keeps its identity when Fovea can match it; otherwise it is ad-hoc until you tell it where it belongs |
+
+### Jump
+
+1. If there is a known safe way to connect, Enter uses it: the matching herdr terminal **[D1]**, the tmux window in a later tmux view, or `claude attach` for a Claude Code background session on this host **[D9]**.
+2. Otherwise it shows the host, folder, agent, session ID and any known resume command.
+3. For a session that is running or can't be checked, it warns that resuming may open a second copy, and doesn't run the command.
+
+### Finishing
+
+`/finalize` finishes a workstream, and `/land` merges first.
+
+| Result | Records and list |
+| --- | --- |
+| Cleanup succeeds | The entry, its record and its stopped sessions' records are removed |
+| A session is running or can't be checked | It is unlinked; if detected running, it shows as ad-hoc |
+| Cleanup fails after a merge | The gray `[DONE]` entry gains `[!]` and names what blocked it, such as uncommitted or untracked files |
+| `/land` can't merge | The workstream stays active, with `[!]` and the reason |
+| You merge on GitHub | A refresh turns the entry gray `[DONE]` |
+
+A successful retry clears the alert and removes the entry. In milestone 2, finishing gets faster, checks for blockers first, and closes the session.
 
 ## Flows
 
 ### Find a session that needs you
 
-1. You notice an alert, such as a tab color, or open the overview.
-2. The Needs you group shows the oldest wait first, with the request, effort and what it holds up.
-3. You jump. For a workstream with no running lead, you open Detail and start or switch a lead.
-4. You answer in the session. A reply clears the [session's entry](workstream-schema.md#attention); detecting replies is **Unverified**.
+1. You notice an alert, or the panel beside your current conversation.
+2. The top entry is the oldest in the most urgent group, with its request and waiting time. Effort and what it holds up show where the agent gave them.
+3. Press Enter, answer in the session, and return. Detecting a reply is **Unverified** on every agent.
 
-With only one agent's own list, its needs-input state and the `!` in the session name lead you there. That list doesn't show other agents or other hosts, or a workstream with no session. Run `list` in a shell for this host.
+With only one agent's own list, its needs-input state and the `!` in names lead you there. That list doesn't show other agents, other hosts, or work with no session; `list` does for this host.
 
 ### Inspect context
 
-1. Read the name and statusline, if the agent has them.
-2. Open Detail from a row, run `show <id>`, or ask the session to show its session or workstream.
+1. Read the entry: slug, tags, current action and last output.
+2. If that isn't enough, open Detail from the entry, run `show <id>`, or ask the session.
 3. Follow the ticket and PR links. For earlier discussion, open the transcript path.
+
+Detail works with no agent running and shows every attribute in one fixed layout: the session, the workstream with each review and alert, and the linked sessions with which one leads. A workstream with no readable record shows as unknown, not finished.
 
 ### Switch the lead agent
 
-1. Start from a workstream row or Detail, `takeover <workstream> --to <agent>` in a shell, a request to a governor, or a new session you start in the worktree. The last launches nothing: the new session runs the [lead check](workstream-lifecycle.md#lead-check-and-takeover). It takes the role from a lead that is ended or confirmed not running, asks if there is no lead record or it can't tell, and leaves a running lead unless you ask to replace it. If it takes the role it gets the old transcript path; otherwise it stays a helper. Steps 2–6 cover the other entry points.
-2. Pick the agent. The view shows the old lead's agent, state and whether there is a transcript path.
-3. If the old lead is running or can't be checked, confirm that you want to replace it. An unattended caller does not replace it.
-4. The command runs [takeover](workstream-lifecycle.md#agent-handoff), which works when the old agent can't respond, and launches the new lead with the record, ticket, code and old transcript.
-5. The view jumps to the new session, or shows how to reach it. It is absent from records until its first hook.
-6. If the launch fails, the command says so. The old record is `ended` but still holds the lead, so you can retry.
+The usual reason is an agent running out of quota.
 
-Switching on another host is **provisional** **[D5]**.
+**By takeover** (from an entry, `takeover <workstream> --to <agent>`, a governor, or a session you started and told to take over):
 
-### Jump
+1. Fovea warns you if the old lead is running or can't be checked. Your request authorizes replacing it. An unattended caller doesn't replace such a lead.
+2. [Takeover](workstream-lifecycle.md#agent-handoff) works even when the old agent can't respond. The new lead gets the record, ticket, code and old transcript path.
+3. If the launch fails, you're told, and you can retry.
 
-A jump uses the first of these that applies:
+**By `/handoff <agent>`** (milestone 2), run in the old session while it still has quota:
 
-1. the herdr terminal in the session record, when it matches a live terminal **[D1]**;
-2. `claude attach`, for a session on this host known to be a Claude Code background session **[D9]**. The other agents' [resume commands](#by-agent) aren't known to be safe on a running session, so they appear only in step 3;
-3. otherwise, the fallback: show the host, folder, agent and session ID, plus the resume command where one is known.
+1. Finish current writes and reach a stable state.
+2. Commit if possible.
+3. Write a summary of where it stopped.
+4. Launch the other agent with the ticket and summary locations.
+5. Once Fovea validates the new session, it takes the lead and the old session closes. No lead check is needed, because the command states the switch.
 
-For a session that is running or can't be checked, the fallback warns that resuming may open a second copy of it. A view never runs that command itself.
+If quota has already run out, `/handoff` can't run. The fallback builds a rougher handoff from the records, git state and any saved transcript. Switching on another host is provisional **[D5]**.
+
+## Actions
+
+| Action | Milestone | Confirms |
+| --- | --- | --- |
+| Show detail, jump, filter, group, expand helpers | 1 | No |
+| Slug rename; clear alert; clear stale | 1 | No |
+| Preview a template with sample or live data, including a narrow width, and explain a missing value | 1 | No |
+| Drop a workstream or worktree; dismiss a session | 1 | [One summary](#drop) |
+| Finish (`/finalize`, `/land`) | 1 updates records and list; 2 is faster and closes sessions | As today, [by any route](#confirmations) |
+| Takeover from a Fovea view; `/handoff` | 2, `/handoff` first | Warns about a running lead |
+| Park with a reason, such as "after another ticket"; edit title, tickets, settings or purpose; retitle and clean up sessions | 2 | Weakening a required check needs approval |
+| Resume a session; start ticket work, a talk or a governor from Fovea | 2 | No |
+
+Until the milestone 2 commands exist, you start and switch agents with today's commands or by asking one.
+
+## Native displays
+
+The baseline is a short name built by the [simple template](workstream-templates.md#default-templates). Where a name can't be set, the statusline carries context; where neither works, ask the session to `show` it.
+
+| Agent | Setting the name | Statusline | Gap or risk |
+| --- | --- | --- | --- |
+| Claude Code | `--name`, `/rename`; today a script rewrites background session names (**Repo**) | Custom script showing the record (**Repo**) | The rewrite uses a file the [docs](https://code.claude.com/docs/en/agent-view) call unstable **[D4]** |
+| Codex | `thread/name/set` (**Repo**) | Built-in fields only (**3P**); record fields **Unverified** | herdr showed a name with `\| work` appended (**Tested**) |
+| OpenCode | `--title` (**Help**); rename tool inside a session (**Repo**) | **Gap** without a plugin | Renaming from outside is **Unverified** **[D4]** |
+| agy | **Gap**: it set no title (**Tested**) | Custom script that doesn't read the record yet (**Repo**) | Its input has a read-only title ([**Doc**](https://antigravity.google/docs/cli/statusline)) |
+
+For agents without a usable statusline, a herdr footer pane can stand in; see [templates](workstream-templates.md#herdr-header-and-footer).
 
 ## Parity
 
-**Common baseline**, for every agent with no herdr: a record per session **[D6]**; `list` and `show` for this host **[D5]**; needs-you entries that the agent writes itself before asking **[D7]**; some way to see context (name, statusline or asking); and the jump fallback. Hooks and herdr add what an agent can't report itself, such as permission prompts.
+**Common baseline**, for every agent without herdr: a record per session **[D6]**; `list` and `show` for this host **[D5]**; needs-you entries the agent writes before asking **[D7]**; context through a name, statusline or asking; and the jump fallback. Hooks and herdr add what an agent can't report itself.
 
 ### By agent
 
 | Capability | Claude Code | Codex | OpenCode | agy |
 | --- | --- | --- | --- | --- |
-| Needs-you in the native UI | Agent view "Needs input" ([**Doc**](https://code.claude.com/docs/en/agent-view)); `claude agents --json` fields (**Seen**) | `codex agents`; what it marks is **Unverified** | **Unverified** | No cross-session list known. The statusline gets a pending-confirmation flag (**Doc**) |
-| Needs-you through herdr (**Tested**) | Permission and question, with the question text | Permission without its text; question **Unverified**; silent during startup dialogs | Permission and question (question seen on Linux; Mac not reported), generic text. One terminal reported another's question | Permission with the command, and question |
-| Activity through herdr (**Tested**) | Working, done | Working, done, idle | Working, idle; no done | Working, done, idle |
-| Context in the native UI | Name and statusline | Name | Name | Statusline, once it reads the record |
+| Discover its sessions outside herdr **[D11]** | `claude agents --json` (**Seen**) | `thread/list` (**Repo**) | **Unverified** | **Unverified** |
+| Needs-you in its own UI | Agent view "Needs input" ([**Doc**](https://code.claude.com/docs/en/agent-view)) | **Unverified** | **Unverified** | No cross-session list known; its statusline gets a confirmation flag (**Doc**) |
+| Needs-you through herdr (**Tested**) | Permission and question, with text | Permission without text; question **Unverified**; silent during startup dialogs | Permission and question (question seen on Linux only), generic text; one terminal reported another's question | Permission with command, and question |
+| Activity through herdr (**Tested**) | Working, done | Working, done, idle | Working, idle | Working, done, idle |
 | herdr title (**Tested**) | Session title | Title | Title | None |
-| Native attach or resume | `claude attach <id>` for background sessions (**Help**); an interactive terminal can't be focused (**Gap**) | `codex resume <id>` (**Repo**, adapter); with the TUI already open **Unverified** | `opencode --session <id>` or a tab (**Help**); tabs are per client (**Repo**) | `agy --conversation <id>` (**Help**); on a running session **Unverified** |
-| Launch as new lead | `claude --bg` (**Repo**) | `codex-workflow.sh launch`, starts in plan mode; reuses a worktree's recorded thread without sending the kickoff, which a takeover must not (**Repo**) | `opencode run` (**Repo**) | `agy --prompt-interactive`, in tmux today (**Repo**) |
-| Session record hooks **[D6]** | Signals mostly seen | Documented, local config only | None here | None configured |
+| Attach or resume | `claude attach <id>`, background only (**Help**); an interactive terminal can't be focused (**Gap**) | `codex resume <id>` (**Repo**) | `opencode --session <id>` (**Help**) | `agy --conversation <id>` (**Help**) |
+| Launch as new lead | `claude --bg` (**Repo**) | `codex-workflow.sh launch`; today it reuses a recorded thread without a kickoff, which a takeover must not do (**Repo**) | `opencode run` (**Repo**) | `agy --prompt-interactive` in tmux (**Repo**) |
+| Record hooks **[D6]** | Signals mostly seen | Documented, local config only | None | None |
 
-The launch row shows how each agent is started today. Declaring link and role through that launch, and finding the old transcript, are [**Unverified**](workstream-lifecycle.md#triggers-by-agent). Without a transcript, handoff proceeds from the record, ticket and code.
+Resuming any of these while it is already running is **Unverified**.
 
 ### By environment
 
 | Environment | Find who needs you | Context | Jump | Switch lead | Fallback |
 | --- | --- | --- | --- | --- | --- |
-| One agent's own UI | Its list, plus `!` in names | Name, statusline, asking | Its own attach | Command asked in a session | `list` and `show` in a shell |
-| This host, no herdr | Terminal list **[D5]** | `show` | `claude attach` for Claude background sessions **[D9]** | Command | Jump fallback |
-| This host under herdr | Overview with live herdr status | Detail; panel | herdr terminal: `hc attach` or the app's `agent.focus` (**Help**) **[D1]** | Command; launching into an `hc` terminal is **Unverified** | `claude attach` where it applies **[D9]**, else jump fallback |
-| Another host through herdr | Overview via collector **[D5]**; hosts without our read command are unknown | Detail from that host's records | `hc attach machine/terminal` (**Help**) **[D1]** | **Provisional** | Stale rows; host, folder and command |
-| Sessions not reporting through an `hc` terminal, any host | Records only; herdr reported nothing for the `claude agents` view, or for Claude in tmux even inside `hc` (**Tested**) | Detail | `claude attach` for Claude background sessions on this host **[D9]** | As above | Jump fallback |
-| Phone | herdr app, by status | The name or title it shows **[D8]** | Opens the real terminal | Type the request to an agent | See below |
+| One agent's own UI | Its list, plus `!` in names | Name, statusline, asking | Its own | Ask a session | `list`, `show` |
+| One host, no herdr | Terminal list; a tmux view later | `show` | Claude attach **[D9]** | Command | Jump fallback |
+| One host under herdr | Panel with live status | Panel, Detail | herdr terminal **[D1]** | Command; launching into a herdr terminal is **Unverified** | Jump fallback |
+| Another host through herdr | Panel through a collector **[D5]** | Detail from that host | `hc attach machine/terminal` (**Help**) **[D1]** | Provisional | Stale section; host, folder, command |
+| Outside herdr terminals | Records and agent discovery. herdr reported nothing for `claude agents`, or Claude in tmux (**Tested**) | Detail | Claude attach **[D9]** | As above | Jump fallback |
+| Phone | herdr app, by status | The name it shows **[D8]** | Opens the terminal | Ask an agent | See below |
 
 ### Phone
 
-The requirement is status, the live terminal, and enough in the name to tell sessions apart. You manage workstreams by asking an agent. Full workstream detail on the phone is not required.
+The phone needs status, the live terminal, and recognizable names; you manage work by asking an agent. The [herdr phone app](https://herdr.dev/mobile/) (**Doc**, untested) lists agents on connected machines by status and opens their terminals. Its page mentions no labels, add-on panels or push, and it excludes herdr's older terminal UI. Don't expect sessions outside herdr terminals there. [Remote Control](https://code.claude.com/docs/en/remote-control) (**Doc**) adds a named list and push for Claude Code only.
 
-- The [herdr phone app](https://herdr.dev/mobile/) (**Doc**, not tested) lists agents on connected machines by status and opens their terminals. Its page mentions no labels, add-on panels or push, so don't count on our panel or labels there.
-- Don't expect sessions run outside `hc` terminals: herdr reported nothing for `claude agents` (**Tested**, not on the phone), and the app's page excludes the older herdr terminal UI.
-- For Claude Code only, [Remote Control](https://code.claude.com/docs/en/remote-control) (**Doc**) offers a named session list and push notifications. agy has a remote-control mode (**Help**); its phone use, and any Codex or OpenCode equivalent, are **Unverified**.
-
-Cloud sessions and moving a workstream between hosts are out of scope.
+Cloud sessions are out of scope for now.
 
 ## Data sources
 
-| Source | Gives | Used by | Limit |
-| --- | --- | --- | --- |
-| Session records | Identity, role, purpose, link, state, activity, attention, transcript | Every view | Not built **[D6]**; activity and attention provisional **[D2]** |
-| Workstream records and open list | Work context, reviews, PRs, failures | Overview, Detail, names, statusline | List location tentative; its age is unknown **[D3]** |
-| herdr terminal list and events | Live status, title, host state | Overview, jump | Only `hc` terminals; clears on exit; unreachable rows vanish (**Tested**) |
-| Collector | Records, running-check results and herdr rows from each host, read times, last-seen copy | Overview and Detail in the herdr panel | Not built **[D5]** |
-| Agent's own list or status | Live state for one agent | Native lists; running check | Differs per agent; only `claude agents --json` was seen here |
-| GitHub | PR truth | Sync, merge | Views show the record's copy and make no call to render |
+| Source | Gives | Limit |
+| --- | --- | --- |
+| Session records | Identity, purpose, link, state, activity, alerts, transcript | Not built **[D6]** |
+| Workstream records and open list | Slug, tickets, branch, PRs, reviews, failures | Not built |
+| Agent discovery and statuslines | Running sessions; [usage values](workstream-templates.md#where-values-come-from) | Differs by agent **[D10]** **[D11]** |
+| git and worktree scan | Worktrees, tree state | Needs the project set **[D12]** |
+| GitHub refresh | PR state, checks, approvals, merges | Views show the last refresh, with its age |
+| herdr terminals and events | Live status, title, host state | herdr terminals only; cleared on exit; unreachable rows vanish (**Tested**) |
+| Collector | Each host's records, running checks, herdr rows, read times and last copy | Not built **[D5]** |
 
-The terminal list reads this host's records and works without herdr. Where herdr runs locally, it may add live status. The collector must put its own deadline on every call, treat a failed or timed-out read as unknown, and treat a newer record version as unknown; the [herdr findings](herdr-cross-host.md#what-the-collector-and-records-need) give the evidence.
+The collector puts its own deadline on every call and treats a timeout or a newer record version as unknown ([evidence](herdr-cross-host.md#what-the-collector-and-records-need)). One shared piece of code turns these sources into entries for every Fovea view.
 
 ## Unresolved dependencies
 
 | ID | Depends on | Until resolved |
 | --- | --- | --- |
-| D1 | Matching a record to its herdr terminal. Only Claude's start hook was shown to get the address; Codex's shell on the Mac had none (**Tested**) | One session can show as an untracked herdr row and a record row; jump uses the fallback order |
-| D2 | Activity and attention signals and the running check, per agent | Rows show unknown; self-written attention still works |
-| D3 | Data age: workstream records have no general update time, list entries none | Show the stage and review times, and the collector's read time |
-| D4 | Renaming a session from a script, by agent | Names can lag the record; statusline or `show` is current |
-| D5 | The host read command that returns records and running-check results (none is defined), which `list` also needs; the collector; remote writes through `hc exec` | No view has record rows without the read command. Without the collector, cross-host views show live herdr data only. Without remote writes, manage on the owning host |
-| D6 | Session record hooks, and writing records from agent sandboxes | A session without a record appears only in herdr or its native list |
-| D7 | Whether each agent reliably writes its own attention entry, including from a sandbox | Rely on herdr or the native list for that agent |
-| D8 | What name or title the phone app shows for each agent | Phone context is unconfirmed; agy has no title to show |
-| D9 | Telling a Claude Code background session from an interactive one outside the session. No record field holds it; whether `claude agents --json` shows it is **Unverified** | Jump skips `claude attach` and uses the fallback |
+| D1 | Matching a record to its herdr terminal. Only Claude's start hook was shown to get the address (**Tested**) | One session can show twice; jump falls back |
+| D2 | Activity, alert, exit and running-check signals per agent | Values show unknown; self-written alerts still work |
+| D3 | Data age: workstream records and list entries have no general update time | Show stage, review and read times |
+| D4 | Renaming a session from a script, per agent | Names can lag; mismatches are marked |
+| D5 | A host read command, the collector, and remote writes through `hc exec` | Cross-host views show only live herdr data; manage on the owning host |
+| D6 | Record hooks, and record writes from agent sandboxes | A session without a record appears only through discovery or herdr |
+| D7 | Whether each agent reliably writes its own alert | Rely on herdr or the native list |
+| D8 | The name the phone app shows | Phone context unconfirmed |
+| D9 | Telling a Claude background session from an interactive one from outside | Jump uses the fallback |
+| D10 | Quota, cost and other usage values per agent | Show `NA`; no quota warning for that agent |
+| D11 | Finding each agent's sessions outside herdr | "Every session" is incomplete for that agent |
+| D12 | How Fovea learns which projects and folders to scan | Only projects with records are scanned |
 
 ## Milestones
 
 | Milestone | Contents |
 | --- | --- |
-| 1 | Records and hooks needed for all four agents; terminal list, collector and herdr panel with Needs you, Detail and jump, locally and across hosts; native names and statuslines where supported. Done under herdr; a gap an agent can't close is named in the view or its docs |
-| 2 | Switch lead, dismiss, finish, drop, edit. Existing finish and cleanup commands keep working meanwhile; how they treat session records and open-list entries is not yet designed |
-| Later | Reply from a row, notifications, tmux dashboard |
+| 1 | Records and discovery for all four agents on both hosts; terminal list, collector and herdr panel with the list, urgency, Detail and jump; attributes, templates, statuslines, and herdr footers where feasible; filtering, grouping and slug rename; readiness with GitHub refresh; stale and quota handling; clear alert, drop and dismiss; finishing that updates records. Done under herdr, with each agent's gaps named in the view or its docs |
+| 2 | herdr header early, if herdr works out; `/handoff` first, with takeover from Fovea; faster finishing that closes sessions; parking, editing and cleanup; resume and starting work |
+| 3 | A tmux view of all sessions and workstreams on one host, any agent, with the herdr panel's logic and format, grown from [`agy-tmux`](agy-tmux.md). Earlier if herdr proves inadequate |
+| Later | Replies from the list, notifications, [future display features](workstream-templates.md#future-possibilities), custom readiness checks, PR history |
 
-Milestone 1 should start by testing D1, D6 and D8, because a failure there changes what the panel and phone can show.
+**Milestone 1 is large, so it starts by testing D11, D5 and D1.** A failure there changes what one list can show.
+
+The existing `agy-tmux` dashboard needs no other work before milestone 3. Its memory and last-output values are [attributes](workstream-templates.md#attributes) here. The roadmap's [`ws-tmux`](workstream-roadmap.md#phases) is not designed here.
