@@ -26,26 +26,40 @@ A view never holds state of its own or reads another display back. The collector
 | Native session list | `claude agents`, `codex agents`, OpenCode tabs; agy has none known | That agent's sessions, with its own status |
 | herdr app, desktop and phone | herdr's own lists | Terminals and agent status, with no workstream records of its own |
 
+Two surfaces exist today beside these. This design doesn't change either.
+
+| Existing surface | Shows | Source | Status here |
+| --- | --- | --- | --- |
+| [`agy-tmux` dashboard](agy-tmux.md) (**Repo**) | agy tmux windows as waiting, working, idle or exited; grouping, jump to window, memory | tmux pane text and activity, `.workstream.json`, optional memory command | Whether it is part of the minimum to match, and how it relates to the later tmux dashboard and the [roadmap's `ws-tmux`](workstream-roadmap.md#phases), is undecided |
+| iTerm tab color (**Repo**) | An alert on one terminal tab | Agent hooks | An alert only; holds no request or context |
+
 ### Overview
 
 Rows:
 
 - every session record;
-- a workstream that needs you and has no lead known to be running, marked "no running lead" or "lead unknown";
+- a workstream that needs you and has no lead row to carry it: its lead is ended or confirmed not running (marked "no running lead"), or it has no lead record ("lead unknown");
 - under herdr, an agent that reports status but has no matching record, marked "untracked" **[D1]**.
 
-A workstream's attention shows on its lead's row while the lead is running, and on its own row otherwise.
+One [read command](#unresolved-dependencies) in layer 1 derives the rows, groups and marks. `list` and the panel both use it, passing in herdr status and host state where they have them; a missing input gives unknown.
+
+A workstream needs you when it has an attention entry or is [ready to merge](workstream-schema.md#attention). Exactly one row carries that: the lead's row while its record is open and the lead isn't confirmed not running, marked "lead unknown" if it can't be checked; otherwise the workstream's own row.
+
+An open workstream that doesn't need you may have no row. `list --workstreams`, and the same filter in the panel, shows every one in this host's [open-workstream list](workstream-schema.md#open-workstream-list), with or without sessions; other hosts' need the collector **[D5]**.
+
+A row goes in the first group that matches. A session ended as `replaced`, `clear` or `removed` doesn't count its own attention entries; Detail still shows them.
 
 | Group | A row is here when |
 | --- | --- |
-| Needs you | It has an attention entry, its lead row's workstream has one or is ready to merge, or the agent or herdr reports it blocked |
+| Needs you | It has an attention entry that counts, it carries a workstream that needs you, or the agent or herdr reports it blocked |
 | Working | A current source says it is working |
 | Idle | A current source says it is idle or finished its turn |
 | Ended or unknown | Its record is ended, or no current source says what it is doing. The row says which |
 
 - **Unknown is never shown as Idle.** A missing signal, a failed read and an unreachable host are all unknown.
-- Rows from an unreachable host stay, marked stale with the time last read. They keep their last group, so a blocked row doesn't disappear. The mark comes from the host's state, because herdr drops remote rows from its list while its app can keep showing old ones (**Tested**).
-- Needs you sorts oldest first. Effort and what it holds up are shown, not scored. Whether to compute urgency stays [open](workstream-concept.md#open).
+- Rows from an unreachable host stay, marked stale with the time last read. Needs you rows keep their group, so a blocked row doesn't disappear; all others move to Ended or unknown. The mark comes from the host's state, because herdr drops remote rows from its list while its app can keep showing old ones (**Tested**).
+- A row seen before and missing from a successful read, with no finish seen, is treated the same way even if its host says `connected`: during a silent hang it did so for about 43 s (**Tested**).
+- Needs you sorts oldest first. Ready to merge has no `since`, so it uses the latest review `updated_at`. Effort and what it holds up are shown, not scored. Whether to compute urgency stays [open](workstream-concept.md#open).
 - You can filter or group by project and host.
 
 | Column | Source |
@@ -72,7 +86,7 @@ It works with no agent running. Record fields come from the two records, and the
 
 ### Native displays
 
-The baseline is a short name carrying the [tags](workstream-schema.md#generated-displays) and slug, such as `[!][L2✓ G1][PR] workstream ui design`. An unlinked session uses its goal. Whichever command changes a record regenerates the name. Where a name can't be set, the statusline carries the context; where neither works, you ask the session to `show` it.
+The baseline is a short name carrying the [tags](workstream-schema.md#generated-displays) and slug, such as `[!][L2✓ G1][PR] workstream ui design`. A helper's name adds a helper mark, and its goal if it has one, to tell it from the lead. An unlinked session uses its goal. Whichever command changes a record regenerates the name. Where a name can't be set, the statusline carries the context; where neither works, you ask the session to `show` it.
 
 | Agent | Setting the name | Statusline | Gap or risk |
 | --- | --- | --- | --- |
@@ -90,13 +104,15 @@ All actions are commands. A view offers an action by calling the command, and yo
 | Show detail | 1 | Overview, shell, session | None |
 | Jump to session | 1 | Overview, Detail, shell | See [jump](#jump) |
 | Switch lead | 2 | Workstream row or Detail, shell, governor, a new session in the worktree | [Lead check and takeover](workstream-lifecycle.md#lead-check-and-takeover) |
-| Dismiss session | 2 | Session row or Detail, shell, session | [Ends nothing](workstream-lifecycle.md#end-and-destroy); removes the record |
+| Dismiss session | 2 | Session row or Detail, shell, session | None; [destroys the record at once](workstream-lifecycle.md#end-and-destroy) |
 | Finish workstream | 2 | Detail, shell, session | [Finish rules](workstream-lifecycle.md#workstream-record) |
 | Drop workstream | 2 | Detail, shell, session | Asks [separately about each thing](workstream-lifecycle.md#workstream-record) it would close or delete |
 | Edit title, slug, tickets, group, settings, purpose or goal | 2 | Detail, shell, plain words in a session | Weakening a required check needs your approval |
 
 - An action on an untracked row is limited to jumping to its herdr terminal. On a workstream row, jump is absent.
-- An action runs on the host that holds the record. From another host the collector would call it there with `hc exec`; remote writes are **Unverified** **[D5]**. Until proven, the view shows the host and the command to run.
+- Jump runs on the viewing host, using the record's data. Every other action runs on the host that holds the record. From another host the collector would call it there with `hc exec`; remote writes are **Unverified** **[D5]**. Until proven, the view shows the host and the command to run.
+- A remote action that times out [may have run](herdr-cross-host.md#a-real-network-cut): its result is unknown until the record is read again.
+- How a view or agent with no terminal prompt answers a command's confirmation is not yet designed.
 - An action on a stale row is refused until the host can be read.
 - Native session lists keep their own attach and remove actions. Adding our columns, panels or row actions to `claude agents` isn't [documented](https://code.claude.com/docs/en/agent-view), and none is known for the others. Their remove actions follow the [lifecycle rules](workstream-lifecycle.md#end-and-destroy), which detect only some of them.
 
@@ -121,7 +137,7 @@ With only one agent's own list, its needs-input state and the `!` in the session
 
 ### Switch the lead agent
 
-1. Start from a workstream row or Detail, `takeover <workstream> --to <agent>` in a shell, a request to a governor, or a new session you start in the worktree. In the last case the new session is already the chosen agent.
+1. Start from a workstream row or Detail, `takeover <workstream> --to <agent>` in a shell, a request to a governor, or a new session you start in the worktree. The last launches nothing: the new session runs the [lead check](workstream-lifecycle.md#lead-check-and-takeover). It takes the role from a lead that is ended or confirmed not running, asks if there is no lead record or it can't tell, and leaves a running lead unless you ask to replace it. If it takes the role it gets the old transcript path; otherwise it stays a helper. Steps 2–6 cover the other entry points.
 2. Pick the agent. The view shows the old lead's agent, state and whether there is a transcript path.
 3. If the old lead is running or can't be checked, confirm that you want to replace it. An unattended caller does not replace it.
 4. The command runs [takeover](workstream-lifecycle.md#agent-handoff), which works when the old agent can't respond, and launches the new lead with the record, ticket, code and old transcript.
@@ -135,7 +151,7 @@ Switching on another host is **provisional** **[D5]**.
 A jump uses the first of these that applies:
 
 1. the herdr terminal in the session record, when it matches a live terminal **[D1]**;
-2. the agent's own attach for a session on this host;
+2. `claude attach`, for a Claude Code background session on this host. The other agents' [resume commands](#by-agent) aren't known to be safe on a running session, so they appear only in step 3;
 3. otherwise, the fallback: show the host, folder, agent and session ID, plus the resume command where one is known.
 
 For a session that is running or can't be checked, the fallback warns that resuming may open a second copy of it. A view never runs that command itself.
@@ -149,12 +165,12 @@ For a session that is running or can't be checked, the fallback warns that resum
 | Capability | Claude Code | Codex | OpenCode | agy |
 | --- | --- | --- | --- | --- |
 | Needs-you in the native UI | Agent view "Needs input" ([**Doc**](https://code.claude.com/docs/en/agent-view)); `claude agents --json` fields (**Seen**) | `codex agents`; what it marks is **Unverified** | **Unverified** | No cross-session list known. The statusline gets a pending-confirmation flag (**Doc**) |
-| Needs-you through herdr (**Tested**) | Permission and question, with the question text | Permission without its text; question **Unverified**; silent during startup dialogs | Permission and question (question on Linux only), generic text. One terminal reported another's question | Permission with the command, and question |
+| Needs-you through herdr (**Tested**) | Permission and question, with the question text | Permission without its text; question **Unverified**; silent during startup dialogs | Permission and question (question seen on Linux; Mac not reported), generic text. One terminal reported another's question | Permission with the command, and question |
 | Activity through herdr (**Tested**) | Working, done | Working, done, idle | Working, idle; no done | Working, done, idle |
 | Context in the native UI | Name and statusline | Name | Name | Statusline, once it reads the record |
 | herdr title (**Tested**) | Session title | Title | Title | None |
-| Native attach | `claude attach <id>` for background sessions (**Help**); an interactive terminal can't be focused (**Gap**) | `codex resume <id>` (**Repo**, adapter); with the TUI already open **Unverified** | `opencode --session <id>` or a tab (**Help**); tabs are per client (**Repo**) | `agy --conversation <id>` (**Help**); on a running session **Unverified** |
-| Launch as new lead | `claude --bg` (**Repo**) | `codex-workflow.sh launch`, starts in plan mode (**Repo**) | `opencode run` (**Repo**) | `agy --prompt-interactive`, in tmux today (**Repo**) |
+| Native attach or resume | `claude attach <id>` for background sessions (**Help**); an interactive terminal can't be focused (**Gap**) | `codex resume <id>` (**Repo**, adapter); with the TUI already open **Unverified** | `opencode --session <id>` or a tab (**Help**); tabs are per client (**Repo**) | `agy --conversation <id>` (**Help**); on a running session **Unverified** |
+| Launch as new lead | `claude --bg` (**Repo**) | `codex-workflow.sh launch`, starts in plan mode; reuses a worktree's recorded thread without sending the kickoff, which a takeover must not (**Repo**) | `opencode run` (**Repo**) | `agy --prompt-interactive`, in tmux today (**Repo**) |
 | Session record hooks **[D6]** | Signals mostly seen | Documented, local config only | None here | None configured |
 
 The launch row shows how each agent is started today. Declaring link and role through that launch, and finding the old transcript, are [**Unverified**](workstream-lifecycle.md#triggers-by-agent). Without a transcript, handoff proceeds from the record, ticket and code.
@@ -164,10 +180,10 @@ The launch row shows how each agent is started today. Declaring link and role th
 | Environment | Find who needs you | Context | Jump | Switch lead | Fallback |
 | --- | --- | --- | --- | --- | --- |
 | One agent's own UI | Its list, plus `!` in names | Name, statusline, asking | Its own attach | Command asked in a session | `list` and `show` in a shell |
-| This host, no herdr | Terminal list | `show` | Native attach | Command | Jump fallback |
-| This host under herdr | Overview with live herdr status | Detail; panel | herdr terminal: `hc attach` or the app's `agent.focus` (**Help**) **[D1]** | Command; launching into an `hc` terminal is **Unverified** | Native attach |
+| This host, no herdr | Terminal list | `show` | `claude attach` for Claude background sessions | Command | Jump fallback |
+| This host under herdr | Overview with live herdr status | Detail; panel | herdr terminal: `hc attach` or the app's `agent.focus` (**Help**) **[D1]** | Command; launching into an `hc` terminal is **Unverified** | `claude attach` where it applies, else jump fallback |
 | Another host through herdr | Overview via collector **[D5]**; hosts without our read command are unknown | Detail from that host's records | `hc attach machine/terminal` (**Help**) **[D1]** | **Provisional** | Stale rows; host, folder and command |
-| Sessions outside herdr terminals, any host | Records only; herdr reports nothing (**Tested** for `claude agents` and tmux) | Detail | Native attach on this host only | As above | Jump fallback |
+| Sessions not reporting through an `hc` terminal, any host | Records only; herdr reported nothing for the `claude agents` view, or for Claude in tmux even inside `hc` (**Tested**) | Detail | `claude attach` for Claude background sessions on this host | As above | Jump fallback |
 | Phone | herdr app, by status | The name or title it shows **[D8]** | Opens the real terminal | Type the request to an agent | See below |
 
 ### Phone
@@ -201,7 +217,7 @@ The terminal list reads this host's records and works without herdr. Where herdr
 | D2 | Activity and attention signals and the running check, per agent | Rows show unknown; self-written attention still works |
 | D3 | Data age: workstream records have no general update time, list entries none | Show the stage and review times, and the collector's read time |
 | D4 | Renaming a session from a script, by agent | Names can lag the record; statusline or `show` is current |
-| D5 | The collector: a host read command (none is defined), and remote writes through `hc exec` | Cross-host views show live herdr data only; manage on the owning host |
+| D5 | The collector: the host read command that derives rows (none is defined), and remote writes through `hc exec` | Cross-host views show live herdr data only; manage on the owning host |
 | D6 | Session record hooks, and writing records from agent sandboxes | A session without a record appears only in herdr or its native list |
 | D7 | Whether each agent reliably writes its own attention entry, including from a sandbox | Rely on herdr or the native list for that agent |
 | D8 | What name or title the phone app shows for each agent | Phone context is unconfirmed; agy has no title to show |
@@ -211,7 +227,7 @@ The terminal list reads this host's records and works without herdr. Where herdr
 | Milestone | Contents |
 | --- | --- |
 | 1 | Records and hooks needed for all four agents; terminal list, collector and herdr panel with Needs you, Detail and jump, locally and across hosts; native names and statuslines where supported. Done under herdr; a gap an agent can't close is named in the view or its docs |
-| 2 | Switch lead, dismiss, finish, drop, edit. Existing finish and cleanup commands keep working meanwhile |
+| 2 | Switch lead, dismiss, finish, drop, edit. Existing finish and cleanup commands keep working meanwhile; how they treat session records and open-list entries is not yet designed |
 | Later | Reply from a row, notifications, tmux dashboard |
 
 Milestone 1 should start by testing D1, D6 and D8, because a failure there changes what the panel and phone can show.
