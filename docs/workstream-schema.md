@@ -213,7 +213,7 @@ These rules reproduce the [current tags](2026-11-19-workstream-tag-states.md). N
 
 | Shown | Generated when |
 | --- | --- |
-| `!` | The workstream or the displayed session has an attention entry, or the workstream is ready to merge. A workstream view includes its linked sessions |
+| `!` | The workstream or the displayed session has an attention entry, or the workstream is ready to merge. A workstream view includes its linked sessions, ignoring entries that [don't count](workstream-ui.md#overview) |
 | `PLAN`, `WIP` | `stage` is `plan` or `wip`, even with planned reviews |
 | Review group, such as `L2✓ G2` | `stage` is `review`. One tag per `source`: highest `round`; `✓` if all accepted, `-` if all planned, otherwise in progress |
 | `MERGED` | No PR is open, the latest is merged, and neither `stage` nor any review changed after `merged_at`. It replaces `PLAN`, `WIP` and the review group |

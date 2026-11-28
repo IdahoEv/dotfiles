@@ -41,13 +41,13 @@ Rows:
 - a workstream that needs you and has no lead row to carry it: its lead is ended or confirmed not running (marked "no running lead"), or it has no lead record ("lead unknown");
 - under herdr, an agent that reports status but has no matching record, marked "untracked" **[D1]**.
 
-One [read command](#unresolved-dependencies) in layer 1 derives the rows, groups and marks. `list` and the panel both use it, passing in herdr status and host state where they have them; a missing input gives unknown.
+One layer 1 derivation produces the rows, groups and marks. It runs on the viewing host, for both `list` and the panel. Its input is the versioned records each host's [read command](#unresolved-dependencies) returns **[D5]**, plus herdr status, host state and the collector's last-seen copy where available; a missing live signal gives unknown.
 
 A workstream needs you when it has an attention entry or is [ready to merge](workstream-schema.md#attention). Exactly one row carries that: the lead's row while its record is open and the lead isn't confirmed not running, marked "lead unknown" if it can't be checked; otherwise the workstream's own row.
 
 An open workstream that doesn't need you may have no row. `list --workstreams`, and the same filter in the panel, shows every one in this host's [open-workstream list](workstream-schema.md#open-workstream-list), with or without sessions; other hosts' need the collector **[D5]**.
 
-A row goes in the first group that matches. A session ended as `replaced`, `clear` or `removed` doesn't count its own attention entries; Detail still shows them.
+A row goes in the first group that matches. A session ended as `replaced`, `clear` or `removed` doesn't count its own attention entries, for grouping or for [`!`](workstream-schema.md#generated-displays); Detail still shows them.
 
 | Group | A row is here when |
 | --- | --- |
@@ -58,7 +58,8 @@ A row goes in the first group that matches. A session ended as `replaced`, `clea
 
 - **Unknown is never shown as Idle.** A missing signal, a failed read and an unreachable host are all unknown.
 - Rows from an unreachable host stay, marked stale with the time last read. Needs you rows keep their group, so a blocked row doesn't disappear; all others move to Ended or unknown. The mark comes from the host's state, because herdr drops remote rows from its list while its app can keep showing old ones (**Tested**).
-- A row seen before and missing from a successful read, with no finish seen, is treated the same way even if its host says `connected`: during a silent hang it did so for about 43 s (**Tested**).
+- A successful record read decides whether a record's row exists. A row it no longer produces, such as after a dismiss or when another row takes over a workstream's attention, is removed.
+- herdr status can go missing while its host still says `connected`: a silent hang dropped rows for about 43 s (**Tested**). For a record that still exists, status that disappears with no finish seen is treated as stale, using the collector's last-seen copy. How long to keep an untracked row that disappears this way is not yet decided.
 - Needs you sorts oldest first. Ready to merge has no `since`, so it uses the latest review `updated_at`. Effort and what it holds up are shown, not scored. Whether to compute urgency stays [open](workstream-concept.md#open).
 - You can filter or group by project and host.
 
@@ -151,7 +152,7 @@ Switching on another host is **provisional** **[D5]**.
 A jump uses the first of these that applies:
 
 1. the herdr terminal in the session record, when it matches a live terminal **[D1]**;
-2. `claude attach`, for a Claude Code background session on this host. The other agents' [resume commands](#by-agent) aren't known to be safe on a running session, so they appear only in step 3;
+2. `claude attach`, for a session on this host known to be a Claude Code background session **[D9]**. The other agents' [resume commands](#by-agent) aren't known to be safe on a running session, so they appear only in step 3;
 3. otherwise, the fallback: show the host, folder, agent and session ID, plus the resume command where one is known.
 
 For a session that is running or can't be checked, the fallback warns that resuming may open a second copy of it. A view never runs that command itself.
@@ -180,7 +181,7 @@ The launch row shows how each agent is started today. Declaring link and role th
 | Environment | Find who needs you | Context | Jump | Switch lead | Fallback |
 | --- | --- | --- | --- | --- | --- |
 | One agent's own UI | Its list, plus `!` in names | Name, statusline, asking | Its own attach | Command asked in a session | `list` and `show` in a shell |
-| This host, no herdr | Terminal list | `show` | `claude attach` for Claude background sessions | Command | Jump fallback |
+| This host, no herdr | Terminal list | `show` | `claude attach` for Claude background sessions **[D9]** | Command | Jump fallback |
 | This host under herdr | Overview with live herdr status | Detail; panel | herdr terminal: `hc attach` or the app's `agent.focus` (**Help**) **[D1]** | Command; launching into an `hc` terminal is **Unverified** | `claude attach` where it applies, else jump fallback |
 | Another host through herdr | Overview via collector **[D5]**; hosts without our read command are unknown | Detail from that host's records | `hc attach machine/terminal` (**Help**) **[D1]** | **Provisional** | Stale rows; host, folder and command |
 | Sessions not reporting through an `hc` terminal, any host | Records only; herdr reported nothing for the `claude agents` view, or for Claude in tmux even inside `hc` (**Tested**) | Detail | `claude attach` for Claude background sessions on this host | As above | Jump fallback |
@@ -217,10 +218,11 @@ The terminal list reads this host's records and works without herdr. Where herdr
 | D2 | Activity and attention signals and the running check, per agent | Rows show unknown; self-written attention still works |
 | D3 | Data age: workstream records have no general update time, list entries none | Show the stage and review times, and the collector's read time |
 | D4 | Renaming a session from a script, by agent | Names can lag the record; statusline or `show` is current |
-| D5 | The collector: the host read command that derives rows (none is defined), and remote writes through `hc exec` | Cross-host views show live herdr data only; manage on the owning host |
+| D5 | The host read command that returns records (none is defined), which `list` also needs; the collector; remote writes through `hc exec` | No view has record rows without the read command. Without the collector, cross-host views show live herdr data only. Without remote writes, manage on the owning host |
 | D6 | Session record hooks, and writing records from agent sandboxes | A session without a record appears only in herdr or its native list |
 | D7 | Whether each agent reliably writes its own attention entry, including from a sandbox | Rely on herdr or the native list for that agent |
 | D8 | What name or title the phone app shows for each agent | Phone context is unconfirmed; agy has no title to show |
+| D9 | Telling a Claude Code background session from an interactive one outside the session. No record field holds it; whether `claude agents --json` shows it is **Unverified** | Jump skips `claude attach` and uses the fallback |
 
 ## Milestones
 
