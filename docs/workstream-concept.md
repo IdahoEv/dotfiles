@@ -4,7 +4,7 @@ A **session** is one agent session. Every session you run or want to monitor get
 
 A **workstream** is one unit of agent-implemented work toward a change that lands on the base branch, with or without a PR. It keeps one identity from the commitment to change code until it is finished or dropped, and it owns its name. Its ticket, branch, worktree, sessions, host and PRs can change.
 
-This is the target model, not a description of the current code. Where an older doc or ticket disagrees, this one wins. [Record lifecycles](workstream-lifecycle.md) defines how both records are created, ended and destroyed, and [record schemas](workstream-schema.md) defines their v0 fields.
+This is the target model, not a description of the current code. Where an older doc or ticket disagrees, this one wins. [Record lifecycles](workstream-lifecycle.md) defines how both records are created, ended and destroyed, [record schemas](workstream-schema.md) defines their v0 fields, and the [UI design](workstream-ui.md) defines what you see and do.
 
 ## Identity and lifetime
 
@@ -122,7 +122,7 @@ A change is **expected** only when it fits the next step on the happy path and l
 - Session storage: whether herdr already covers it, and whether sandboxed agents can write to the folder. Age alone does not show that a session is dead.
 - The unverified agent signals in [record lifecycles](workstream-lifecycle.md#triggers-by-agent).
 - Where workstreams live: the worktree is the current decision. A per-host folder remains an option now that sessions need one.
-- Collecting records from other hosts. [herdr-cross-host.md](herdr-cross-host.md) reports what herdr supports and recommends an approach, which is not yet decided here.
+- Collecting records from other hosts. The [UI design](workstream-ui.md#layers) uses a collector feeding a herdr panel, as [herdr-cross-host.md](herdr-cross-host.md) recommends; its [unresolved dependencies](workstream-ui.md#unresolved-dependencies) remain open.
 - Attention: a stored level with a reason, or urgency computed from the stored details.
 - The rest of the settings layer design in [workstream-config.md](workstream-config.md), which is still to be reviewed.
 - Changing existing tickets and open PRs to fit this model; [their effects](workstream-schema.md#effect-on-related-work) are listed.
