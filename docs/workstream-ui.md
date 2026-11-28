@@ -59,10 +59,10 @@ A row goes in the first group that matches. Some ended sessions' entries [don't 
 
 - **Unknown is never shown as Idle.** A missing signal, a failed read and an unreachable host are all unknown.
 - **Stale applies to a source, not a whole row:** an unreachable host, a failed or timed-out record read, or herdr status that disappears from an open record with no exit seen. With the collector's last-seen copy, that source's last values show, marked with the time last read; without it they are unknown. Other sources keep updating.
-- A stale value can keep a row in Needs you, so a blocked row doesn't disappear, but never places it in Working or Idle. Current sources still place the row, including a newly read attention entry.
-- A host can say `connected` while herdr silently drops its rows, for about 43 s in a hang, and herdr's app can keep showing old ones (**Tested**). A stale mark clears when its source is read again; for herdr status, an ended record or finished terminal also clears it and overrides the old status. How long to keep an untracked row that disappears is not yet decided.
-- A successful read removes any row it no longer produces, such as after a dismiss or a cleared workstream entry. A session record's row stays while the record exists.
-- The read command reports what it can't read **[D5]**. A listed workstream whose record is missing, unreadable or newer has a row shown as unknown; one that is [gone](workstream-schema.md#open-workstream-list) is marked gone instead.
+- A stale value can keep a row in Needs you, so a blocked row doesn't disappear, but never places it in Working or Idle. Current sources still place the row, including a newly read attention entry. After herdr status is lost this way, the record's `activity` counts only if updated after the loss.
+- A host can say `connected` while herdr silently drops its rows, for about 43 s in a hang, and herdr's app can keep showing old ones (**Tested**). A stale mark clears when the missing value is read again; for herdr status, an ended record or finished terminal also clears it and overrides the old status. How long to keep an untracked row that disappears is not yet decided.
+- A successful record or list read removes any row those sources no longer produce, such as after a dismiss or a cleared workstream entry. This doesn't cover untracked rows. A session record's row stays while the record exists.
+- The read command reports what it can't read **[D5]**. A listed workstream whose record is missing, unreadable or newer has a row shown as unknown; one that is [gone](workstream-schema.md#open-workstream-list) is marked gone instead. How a gone workstream's row and list entry are cleared is not yet designed.
 - Needs you sorts oldest first. Ready to merge has no `since`, so it uses the latest review `updated_at`. Effort and what it holds up are shown, not scored. Whether to compute urgency stays [open](workstream-concept.md#open).
 - You can filter or group by project and host.
 
@@ -73,10 +73,10 @@ A row goes in the first group that matches. Some ended sessions' entries [don't 
 | Tags | [Generated displays](workstream-schema.md#generated-displays) |
 | Name or goal | Workstream `slug` for a lead; else session `goal`, then herdr or agent title |
 | Agent, role, purpose, project | Session `tool`, `role`, `purpose`, `repo` |
-| Activity | herdr status while connected, else `activity` **[D2]** |
+| Activity | herdr status while current, else `activity` if it counts **[D2]** |
 | Host, data age | Collector's host and read time; `updated_at` **[D3]** |
 
-When herdr and a record disagree about live status, herdr wins while its host is connected. An attention entry still shows until it is cleared.
+When herdr and a record disagree about live status, herdr wins while its status is current. An attention entry still shows until it is cleared.
 
 ### Detail
 
@@ -117,7 +117,7 @@ All actions are commands. A view offers an action by calling the command, and yo
 - Jump runs on the viewing host, using the record's data. Every other action runs on the host that holds the record. From another host the collector would call it there with `hc exec`; remote writes are **Unverified** **[D5]**. Until proven, the view shows the host and the command to run.
 - A remote action that times out [may have run](herdr-cross-host.md#a-real-network-cut): its result is unknown until the record is read again.
 - How a view or agent with no terminal prompt answers a command's confirmation is not yet designed.
-- An action that changes a record is refused until that record can be read. Show detail and the jump fallback use last-read values where there are any, marked stale.
+- An action that changes a record is refused until that record can be read. Show detail and jump use last-read values where there are any, marked stale.
 - Native session lists keep their own attach and remove actions. Adding our columns, panels or row actions to `claude agents` isn't [documented](https://code.claude.com/docs/en/agent-view), and none is known for the others. Their remove actions follow the [lifecycle rules](workstream-lifecycle.md#end-and-destroy), which detect only some of them.
 
 **Later, not ruled out:** replying from a row and push notifications. Attention entries already keep the request and its start time, and a collector can see a row enter Needs you. Neither is designed here.

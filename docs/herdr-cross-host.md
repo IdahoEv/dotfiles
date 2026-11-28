@@ -24,7 +24,7 @@ The [record schemas](workstream-schema.md) define a [session record](workstream-
 
 Collector:
 
-- Keep a last-seen copy of each host's data, with the time it was read. A missing row means unknown, not finished. The [lifecycle](workstream-lifecycle.md#triggers-by-agent) already counts a session on another host as "can't tell" unless its own host ran the check.
+- Keep a last-seen copy of each host's data, with the time it was read. A missing row means unknown, not finished. The [lifecycle](workstream-lifecycle.md#triggers-by-agent) already counts a session on another host as "can't tell" unless its own host ran the check for the current, successful read.
 - Check host state and do not rely on events to detect an outage.
 - Enforce its own deadline outside `hc` on every call, because `--timeout` [did not bound a hung `hc exec`](#when-a-host-is-unreachable). An outside 5 s deadline ended a hung `hc exec`, and a local call afterwards worked (T). On expiry, treat that host's data from the call as unknown, not empty.
 - Read records by running a workstream command with `hc exec --on <machine>`, because the [concept doc](workstream-concept.md#records-and-storage) routes all reads through those commands. `hc file read` was measured only as a transport, and reading the JSON files directly would give up that rule.

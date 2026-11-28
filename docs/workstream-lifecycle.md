@@ -167,7 +167,7 @@ Hook limits:
 - When a hook can't match a new ID to the old one after `/clear`, the new record gets only the automatic link, even if the old one was talk or governor, and the lead check applies.
 - A replaced lead that is still running has no known way to be told.
 
-**Provisional:** activity, attention, the source of the running check, and anything across hosts. A session on another host counts as "can't tell" unless its own host ran the check.
+**Provisional:** activity, attention, the source of the running check, and anything across hosts. A session on another host counts as "can't tell" unless its own host ran the check for the current, successful read. A stale or last-seen result counts as "can't tell".
 
 ## Walkthroughs
 
