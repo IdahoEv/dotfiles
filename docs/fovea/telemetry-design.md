@@ -8,6 +8,22 @@ This is a target design; none of it is built. It extends the [record lifecycles]
 - **Typing time and quota share are estimates.** I found no hook that times typing, and quota percentages cover a whole account.
 - **Hook coverage is uneven.** agy has no documented permission or token signal, I did not verify OpenCode's signals, and no hook here is verified on Linux.
 
+## Status
+
+**Proposed (2026-11-28). Only a small recording step comes first; the rest of this design is deferred.** It goes to Fovea as a proposed ADR.
+
+- **Open decision:** whether outside tools can replace much of this design. I'm evaluating [agentsview](https://github.com/kenn-io/agentsview) by using it. Later research will cover OpenTelemetry and search more widely for other tools; the [survey](#appendix-existing-tools) was narrow.
+- **Not blocking:** the rest of Fovea's first milestone doesn't wait for this decision.
+- **Early scope is recording only:** no queries, reports or dashboards.
+
+| Priority | Record |
+| --- | --- |
+| First, working before Fovea is used for real work | `workstream.created` (with tickets and type), `workstream.updated`, `workstream.stage`, `workstream.closed`, `session.linked`, `session.unlinked`, and `session.destroyed` (transcript path) |
+| If cheap | `attention.opened` and `attention.closed` for Fovea's own attention entries |
+| Later | Everything else, including turns, spans, usage, quota and review events. Some of this history may be unrecoverable |
+
+Until usage capture is built, [destroying a record](#what-happens-in-common-cases) requires no attempt to capture final usage. A failed `session.destroyed` or `workstream.closed` write still keeps the record.
+
 ## Decisions
 
 | Topic | Decision |

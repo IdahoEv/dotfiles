@@ -106,7 +106,7 @@ Finish and drop destroy linked session records first and the workstream record l
 
 ## Before a record is destroyed
 
-The [telemetry design](fovea/telemetry-design.md#what-happens-in-common-cases) defines these events and which writes are required.
+The [telemetry design](fovea/telemetry-design.md#what-happens-in-common-cases) defines these events and which writes are required. Its [status](fovea/telemetry-design.md#status) defers the final-usage attempt until usage capture is built.
 
 | Record | Logged to telemetry |
 | --- | --- |
