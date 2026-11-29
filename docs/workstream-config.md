@@ -133,6 +133,8 @@ Every key may also come from D. "Later" keys are not accepted in M1; the name sh
 
 The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 
+**Known gap:** the repo layer outranks the user layer, so a committed file can turn off a `safety.*` setting or `workflow.user_merges` that you left on or set yourself. No notice appears, because the weakening notice covers only checks, and these settings rank above agent instructions. An agent could then weaken tests, push to the default branch, report less honestly or merge without you. The fix is [to be investigated](#later).
+
 ### Providers, git, launch and naming
 
 | Key | Type | Default | Layers | Example |
@@ -190,6 +192,7 @@ The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 | Project review | settings in `project-review.md`, which stays a prose file in M1 |
 | Telemetry | classifier model and account, typing speed, retention, ticket-type mapping |
 | Tooling | `config set`, environment overrides, editor schema |
+| Safety (later milestone) | Investigate the [`safety.*` and `workflow.user_merges` gap](#workflow-checks-and-review) in depth before choosing a design. First idea, not agreed: warn when a critical safety setting differs between the repo and user layers, and let a personal project override silence it |
 
 ## Migration from current settings
 
