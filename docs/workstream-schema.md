@@ -100,7 +100,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | --- | --- | --- | --- | --- | --- | --- |
 | `schema_version` | integer | yes | Every write | Every reader | Reading older records | The format can't be guessed safely |
 | `id` | string, `ws-` + 12 random hex digits | yes, never changes | Create | Session link, list, telemetry | Identity across renames and ticket changes | Slug, tickets and branch can all change |
-| `created_at` | time | yes | Create | Displays, triage | Spotting old, forgotten work | Not recoverable later |
+| `created_at` | time | no; absent when unknown, as in converted records | Create | Displays, triage | Spotting old, forgotten work | Not recoverable later |
 | `slug` | lowercase words | yes | Create, rename | Naming, displays | [Names](workstream-concept.md#names) | A drafted slug can't be reproduced |
 | `title` | string | no; defaults to the slug | Create, edit command; an agent, without asking, when the goal is clearer than the slug | PR title, displays | The workstream's goal in full | You or the agent state it; a slug is too short to hold it |
 | `summary` | string, one line | no | Kickoff from a [suitable ticket title](workstream-templates.md#summary), agent, or your command | Displays, triage | A [fuller description](workstream-templates.md#summary) than the slug. A lead shows it | It may need an agent to write it |
@@ -300,6 +300,7 @@ Every reader must handle v0 before any command writes it. That includes code out
 | `reviews.local_running`, `reviews.remote_running` | Moved | `status: running` on that entry, made if missing; sets `stage: review` |
 | `claude_sessions`, `codex_sessions` | Dropped | No session records are made from them |
 
+- A converted record gets no `created_at`; its age shows as `NA`.
 - `branch` comes from the worktree. `stage_updated_at` and each review's `updated_at` use the conversion time. An imported PR's `merged_at` uses the conversion time if the PR is already marked merged, or the time a later command first marks it merged. A record with no stage or review tag gets `wip`. Old tags can't show whether a review or other work came after a merge, so imported approvals count as [planned](#reviews) once the imported PR is marked merged. Until the next stage or review write, `DONE` can show over later work. A stage or review write that triggers conversion counts as later than `merged_at` if the conversion marks the PR merged.
 - Older `<git-dir>/chain` files convert the same way, as ticket lists.
 - A converted workstream has no lead record. A session gets the role only when [asked](workstream-lifecycle.md#lead-check-and-takeover). Codex launch can no longer reuse a thread from `codex_sessions`, for converted or new workstreams.

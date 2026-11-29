@@ -98,7 +98,7 @@ The only stored state is **active**. Finished and dropped are outcomes, logged a
 | Update | Workflow commands, and the general editing command | [Expected changes](workstream-concept.md#records-and-storage) are picked up; surprises pause and ask. A command that moves the worktree updates the list entry. |
 | PR merged | `/merge`, or a command that finds the merge | Only the PR's state changes. |
 | Finish | `/finalize`, so also `/land` | Asks first if commits are unpushed or no PR merged. Logs, then destroys the records and the list entry. |
-| Drop | A new drop command | Throws the work out after [one summary and confirmation](workstream-ui.md#drop): stops its sessions, closes any open PR, removes the worktree and both branches, then destroys the records and list entry. If anything is left, it reports it and keeps the entry. The ticket stays open. |
+| Drop | A new drop command | Throws the work out after [one summary and confirmation](workstream-ui.md#drop): stops its sessions, closes any open PR, removes the worktree and both branches, then destroys the records and list entry. If anything is left, it reports it and keeps the entry, using a temporary copy of the records saved outside the worktree until the whole drop succeeds. The ticket stays open. |
 
 Finish and drop destroy linked session records first and the workstream record last. An interrupted run leaves the workstream active; run it again. A rerun may log an event twice.
 

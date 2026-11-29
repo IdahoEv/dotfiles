@@ -105,7 +105,7 @@ Below them come working, idle, and ended or unknown entries, then the [stale sec
 
 **This order is a starting point. Fovea intends to improve on it, eventually with ML or agentic prioritization.** The ordering belongs to the list, so a better one reaches every Fovea view without changing the views. Neither method is designed here.
 
-**Quota:** nearing a limit you set raises `[!]` on all of that agent's affected sessions, because after the limit the agent may be unable to prepare a handoff **[D10]**. Other [alerting on unusual values](workstream-templates.md#future-possibilities) is later.
+**Quota:** nearing a limit you set raises `[!]` on all of that agent's affected sessions, because after the limit the agent may be unable to prepare a handoff **[D10]**. In milestone 1 you can't clear this warning by hand. It disappears when a fresh reading falls below your threshold, and you can change the threshold. Other [alerting on unusual values](workstream-templates.md#future-possibilities) is later.
 
 ## Merge readiness
 
@@ -122,7 +122,7 @@ Below them come working, idle, and ended or unknown entries, then the [stale sec
 - An unknown or outdated result never counts as passed. The entry shows what remains.
 - Work waiting on a teammate says so without `[!]`.
 - Writing your own conditions is later.
-- **Fovea refreshes PR, check and approval state periodically, at least while a view of the list is open.** Without that it can't notice results or merges that happen on GitHub.
+- **Fovea refreshes PR, check and approval state periodically while a view of the list is open, or when a command refreshes it.** Without that it can't notice results or merges that happen on GitHub. What runs the refresh and where results are stored are unresolved **[D14]**, so a name or statusline can miss a new `[!]` while no view is open.
 - A merged workstream awaiting cleanup turns gray with `[DONE]`.
 
 ## Stale and remote information
@@ -177,6 +177,8 @@ Rarer situations need no predefined recovery; work them through with an agent or
 
 - One summary, one confirmation. The summary lists what will be removed, including uncommitted and untracked files, unpushed commits, and every session in the folder that is running or can't be checked, linked or not. Deleted local work may be unrecoverable.
 - The ticket stays open.
+- Before removing anything, Fovea saves a temporary copy of the records outside the worktree. It deletes the copy only when the whole drop succeeds, so removing the worktree can't lose what a retry needs.
+- Where Fovea can't stop a session **[D15]**, you stop it. Fovea checks again, or warns that it can't verify it.
 - If something can't be stopped or removed, Fovea reports what is left and what you must do, keeps the entry, and reports no success. It never deletes a worktree where a session may still be running without saying so in the confirmed summary.
 - For broken or unreadable work, it shows what it could and couldn't verify, and removes only what it can positively identify.
 - Until remote control is proven **[D5]**, a drop on another host gives you the command to run there.
@@ -307,6 +309,8 @@ For agents without a usable statusline, a herdr footer pane can stand in; see [t
 | herdr title (**Tested**) | Session title | Title | Title | None |
 | Attach or resume | `claude attach <id>`, background only (**Help**); an interactive terminal can't be focused (**Gap**) | `codex resume <id>` (**Repo**) | `opencode --session <id>` (**Help**) | `agy --conversation <id>` (**Help**) |
 | Launch as new lead | `claude --bg` (**Repo**) | `codex-workflow.sh launch`; today it reuses a recorded thread without a kickoff, which a takeover must not do (**Repo**) | `opencode run` (**Repo**) | `agy --prompt-interactive` in tmux (**Repo**) |
+| Running check **[D2]** | Per-process files matched live processes (**Seen**, one look) | Lock files and shared server (**Unverified**) | **Gap** | `presence/` lock files (**Unverified**) |
+| Stop a session from outside **[D15]** | **Unverified** | **Unverified** | **Unverified** | **Unverified** |
 | Record hooks **[D6]** | Signals mostly seen | Documented, local config only | None | None |
 
 Resuming any of these while it is already running is **Unverified**.
@@ -359,6 +363,8 @@ The collector puts its own deadline on every call and treats a timeout or a newe
 | D11 | Finding each agent's sessions outside herdr | "Every session" is incomplete for that agent |
 | D12 | How Fovea learns which projects and folders to scan | Only projects with records are scanned |
 | D13 | The Triage List's data format, and whether it is stored or built on demand | No other view can rely on it |
+| D14 | What refreshes GitHub status, and where results and their read times are stored | Updates only while a list view is open or when a command refreshes; names can miss a new `[!]` |
+| D15 | Stopping a session from outside it, per agent | You stop it; Fovea rechecks or warns |
 
 ## Milestones
 

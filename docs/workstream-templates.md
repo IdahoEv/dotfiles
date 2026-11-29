@@ -145,7 +145,7 @@ Parts come in the order `{item.format<?|text}`, with flags after the name. Each 
 claude_statusline:        # also the default non-Claude herdr footer
   separator: " | "
   lines:
-    - ["{attention}", "{project}", "{goal<}", "{pr?}", "{git.sync?}", "{reviews.long?}"]
+    - ["{attention}", "{project}", "{goal<}", "{tags?}", "{pr?}", "{git.sync?}", "{reviews.long?}"]
     - ["{model}", "effort {effort?}", "{context.bar} {context}", "{cost}",
        "5h {quota_5h}", "7d {quota_7d}", "last {last_output.clock?}", "turn {turn.duration?}"]
 ```
