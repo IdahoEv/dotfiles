@@ -164,11 +164,11 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 
 | Rule | Detail |
 | --- | --- |
-| Precedence | `WS_*` environment variables, then `settings`, then the [lower layers](workstream-config.md#layers) |
-| Required checks | An environment variable cannot set a key that declares a required check |
+| Precedence | A [command flag](workstream-config.md#merging-and-validation) for one run, then `settings`, then the [lower layers](workstream-config.md#layers). No environment variable overrides a setting |
+| Required checks | Declared and enforced as in [required checks](workstream-config.md#required-checks) |
 | Weakening | Agents ask you before writing an override that weakens one. The record stores only the override, with no separate approval or waiver |
 
-Which keys declare required checks is not yet defined, and the record can't prove you approved a change.
+The record can't prove you approved a change.
 
 ### Example
 
@@ -326,5 +326,4 @@ None of these is edited here.
 ## Open
 
 - How each GitHub bot's rounds are detected.
-- Which setting keys declare required checks, and how they are enforced.
 - Provisional fields, until the herdr findings are accepted.
