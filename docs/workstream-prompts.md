@@ -86,7 +86,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 | `local-review-cycle-procedure/SKILL.md` | Bounded review-and-fix cycle | 101 / 2322 | Review manager | Mixed | split | Cycle plus triage and test practice |
 | `project-review-procedure/SKILL.md` | Run a project review | 106 / 987 | Project review | Core | T2 | Command steps |
 | `project-review-apply-procedure/SKILL.md` | Act on a review report | 67 / 718 | Project review | Core | T2 | Command steps |
-| `reviewer-contract/SKILL.md` | Reviewer inputs and output | 55 / 1008 | Review manager | Mixed | split | I/O contract plus a retrieval budget |
+| `reviewer-contract/SKILL.md` | Reviewer inputs and output | 55 / 1008 | Review manager | Mixed | split | I/O contract plus review practice and a budget |
 | `review-lens-contract/SKILL.md` | Lens inputs and output | 58 / 673 | Project review | Core | T2 | The manager reads the output |
 | `security-review-rubric/SKILL.md` | Security criteria | 30 / 287 | Security reviewers | Default | T3 | Replaceable review practice |
 | `prompt-review/SKILL.md` | Prompt review criteria | 156 / 1147 | `/prompt-audit`, prompt reviewer | Default | T3 | Keeps agents reliable |
@@ -126,7 +126,7 @@ The `/open-pr` sibling-session kickoff is inside `open-pr.md`.
 
 | Path | Role | Lines / words | Used by | Class | Test | Reason |
 |---|---|---|---|---|---|---|
-| `session-kickoff.md` | Discussion session rules | 15 / 198 | Talk | Mixed | split | Talk-to-ticket handoff plus a retired label rule |
+| `session-kickoff.md` | Discussion session rules | 15 / 198 | Talk | Mixed | split | Talk-to-ticket handoff plus conduct rules and a retired label rule |
 | `project-config-templates/governor.md` | Blank planning-facts file | 20 / 74 | Governor | Core | T2 | Commands read it |
 | `project-config-templates/project-review.md` | Blank review config | 49 / 239 | Project review | Core | T2 | Commands read it |
 | `start-ticket.sh` `personal_assets_block` | List the user's project assets | 9 / 102 | Implement, Talk | Core | T2 | Extension discovery |
@@ -214,10 +214,10 @@ Shortcut, CodeRabbit and Copilot text leaves every command prompt for **provider
 | `sync.md` | Merge base, resolve conflicts, finish | Run tests only if a resolution touched logic | — |
 | `github-review-procedure` | Fetch, judge, fix, reply, resolve | Quick and Slow modes, approval before commit, AI disclosure | Provider: CodeRabbit and Copilot handling |
 | `local-review-cycle-procedure` | Reviewer discovery, rounds, verdicts, report | Triage bar, failing test first, never disable tests, design gate † | Settings: round cap. Retire: legacy reviewer migration † |
-| `reviewer-contract` | Reviewer inputs, read-only rule, output | — | Setting: retrieval budget |
+| `reviewer-contract` | Reviewer inputs, read-only rule, output | Retrieval checks, evidence bar † | Setting: retrieval budget |
 | `terse-docs` | — | Structure, human voice, code comments; other general drafting sections † | Personal: word budgets, Notion rules |
 | `workflow/SKILL.md` | — | Prompt-writing guidance, as an optional skill | Personal derivative: parts still useful in dotfiles. Retire: the rest and the session script |
-| `session-kickoff.md` | Discussion rules, move onto a ticket | — | Retire: short label rule † |
+| `session-kickoff.md` | No ticket or edits during discussion, move onto a ticket | Wait before researching, ticket-draft approval, plan gate † | Retire: short label rule † |
 | `chain_block` | One worktree and PR, links in order | Light review per link, stop on a stall | Settings: rounds, attempt limit |
 | `sequence_block` | Delivery order | Plan gate, user merges, stuck means stop; design gate as a project setting † | Provider and personal: home and work review text |
 | `unattended_block` | Review wait and handoff | Unattended mode, wait for PR approval | Setting: round cap. Provider: Copilot |
@@ -235,8 +235,8 @@ Shortcut, CodeRabbit and Copilot text leaves every command prompt for **provider
 | `cd` rule | Default | Ships with its hook |
 | Commit pause outside ticket work | Default | On |
 | Ticket implementation: no commit pause, stop when stuck, never weaken tests | Default | Attempt limit is a setting |
-| Worktree creation, already-started kickoff, phases, needs-you, Talk marker | Core | Except the kickoff's plan gate, stop before merge and no force-push: Default † ([Defaults and stops](#defaults-and-stops)) |
-| Branch naming | Provider and ticket-identity settings † | |
+| Worktree creation, already-started kickoff, phases, needs-you, Talk marker | Core | Except the kickoff's plan gate, stop before merge, and ban on force-pushing or pushing the default branch: Default † ([Defaults and stops](#defaults-and-stops)) |
+| Branch naming | Default † | Tracker text goes to a provider module; ticket identity becomes settings |
 | Documentation errors, env files | Personal | |
 | "Use `terse-docs`" | Default † | Follows the skill |
 | Search-year rule, git-tools-on-PATH note | Retire | |
