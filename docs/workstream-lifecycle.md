@@ -9,7 +9,7 @@ This is the target design; none of it is built. It extends the [concept](workstr
 | Term | Meaning |
 | --- | --- |
 | Linked | The session record holds a workstream ID. |
-| Unlinked | It holds none: talk, governor, project review and most ad hoc sessions. A talk can gain one later. A link to a [gone](workstream-schema.md#open-workstream-list) workstream, one listed on this host whose worktree is missing, is cleaned up like no link. With no list entry, or a failed lookup or unreadable record, the session record stays. |
+| Unlinked | It holds none: standalone sessions, including talk, governor, project review and any you start yourself and tell nothing. A talk can gain one later. A link to a [gone](workstream-schema.md#open-workstream-list) workstream, one listed on this host whose worktree is missing, is cleaned up like no link. With no list entry, or a failed lookup or unreadable record, the session record stays. |
 | Lead | The one linked session responsible for moving the workstream forward. It is a role, not a status: a lead can be working, waiting or exited. v0 has at most one. |
 | Helper | Any other linked session. |
 | Not running | Confirmed from evidence on the same host, never from age. A stopped process may still be resumable. |
@@ -23,7 +23,7 @@ Governor and talk sessions are never linked.
 | State | Meaning |
 | --- | --- |
 | `open` | Created or reopened, with no end seen. The process may or may not be running. |
-| `ended` | Something ended it: a clean exit, `/clear`, takeover or detected removal. The reason is stored. It can reopen. |
+| `ended` | Something ended it: an exit, `/clear`, takeover, detected removal, or a stop of unknown cause. The reason is stored. It can reopen. |
 | destroyed | The record is gone, after its [final log entry](#before-a-record-is-destroyed). |
 
 Whether the process is running is checked when needed and not stored. There is no `launching` state.
@@ -35,14 +35,14 @@ Updates come from the start events below, purpose changes, takeover, promotion, 
 | Event | Effect |
 | --- | --- |
 | New session | The agent's start hook creates the record, keyed on agent and native session ID. A repeat updates it. |
-| Resume | Reopens the record, or creates one if it is missing. A former lead whose role another session took returns as a helper and says so. With no successor, it still holds the role. |
+| Resume | Reopens the record and keeps its identity, or creates an unlinked one if it can't be matched. A former lead whose role another session took returns as a helper and says so. With no successor, it still holds the role. |
 | Compact | Updates the same record. |
 | `/clear` with a new ID | The old record ends and the new one notes the old ID, because earlier context is in the old transcript. If linked, the link, role and purpose carry over, and an old lead becomes a helper. If unlinked, the purpose carries over only when it is talk or governor, so the new record isn't linked. |
 | Fork | The original is unchanged. The fork gets its own record, as a helper if the original is linked. |
 | Subagent | No record. |
 | Headless run | Helpers spawned by tools get none. Scheduled unattended runs do. |
 
-- A session that starts in a worktree with a workstream record is **linked automatically**, unless its declared or stored purpose is talk or governor.
+- **A session's folder never links it.** It gets a workstream and role only from a Fovea launch or command, your instruction, or carry-over from the same session through resume, compact, `/clear` or fork. When Fovea can't match it, it is standalone until you tell it where it belongs.
 - Launchers create no session records, so a launched session can be invisible until its first hook. A launch that fails before then leaves only launch telemetry. A rerun can't find that session from records and may start a second one.
 - A launcher can declare a link, role or purpose for the start hook to apply. The hook never claims the lead on its own.
 
@@ -52,7 +52,7 @@ Updates come from the start events below, purpose changes, takeover, promotion, 
 | --- | --- |
 | Launcher or command, including one run in a hand-started session | `/start`'s new session and takeover set implement, `/discuss` talk, `/governor` governor. |
 | You | Declare or change it in plain words. Your declaration beats an agent's guess. |
-| Agent | May fill a blank on an unlinked ad hoc session when your prompt makes it clear. It never asks. |
+| Agent | May fill a blank on an unlinked session when your prompt makes it clear. It never asks. |
 
 - Setting talk or governor removes the link. A guessed purpose never changes a link.
 - A talk promoted to work keeps its record, gains the link, and its tag becomes implement. The workstream slug is drafted from the talk's goal, unless a ticket supplies one.
@@ -64,26 +64,26 @@ Updates come from the start events below, purpose changes, takeover, promotion, 
 | --- | --- |
 | Unlinked | When you remove the session from the agent's own list (Claude Code's agent view and its equivalents). Where removal can't be detected, once it has ended or is confirmed not running. |
 | Linked | When its workstream is finished or dropped. Exiting or removing the session only marks it `ended`. |
-| Linked session at finish or drop that is running (usually the one running `/finalize`) or can't be checked | Its link is logged and removed. It then follows the unlinked rule. |
+| Linked session that is running (usually the one running `/finalize`) or can't be checked when its record would be destroyed by a finish, or by a drop the [drop rules](workstream-ui.md#drop) let complete | Its link is logged and removed. It then follows the unlinked rule. |
 | Unlinked session where it can't be told whether it is running | It stays, unless its removal is detected. |
-| Any record you dismiss with the dismiss command | At once. Dismissing is never required. |
+| Any record you dismiss with the dismiss command | At once, after stopping the session under the [drop rules](workstream-ui.md#drop). Dismissing is never required. |
 
-A hook or the next workstream command notices removal; no background process runs. Resuming after destruction creates a new record.
+A record with an uncleared alert is not destroyed for having ended or stopped running; it stays until the alert is cleared or you remove or dismiss the session. A hook or the next workstream command notices removal; no background process runs. Resuming after destruction creates a new record.
 
 ## Lead check and takeover
 
-The check runs when a session starts or is asked to resume work in a workstream, and when a governor is asked to.
+The check runs when you or a Fovea command ask a session to resume work in a workstream, and when a governor is asked to. Starting a session doesn't run it.
 
-| Lead found | Session in the worktree | Governor |
+| Lead found | Session asked to resume | Governor |
 | --- | --- | --- |
 | Ended, or confirmed not running | Takes the role and tells you | Starts a new lead and tells you |
 | Running | Leaves it | Leaves it |
 | No lead record, or can't tell | Asks: "I can't find a lead session for this worktree. Shall I take that role?" | Asks: "I can't find a lead session for this worktree. Shall I start a new one for you?" |
 
-- The start hook only prompts the agent to run the check.
-- An unattended session that can't tell does not take the role.
+- An explicit request to take over replaces the lead whatever its state, after warning you if it is running or can't be checked.
+- An unattended caller doesn't take the role from a lead that is running or can't be checked.
 - **One takeover command** covers abandoned worktrees and agent switches. It marks the old lead `ended` without its cooperation and makes the new session lead, which turns the old record into a helper. It gives it the old transcript path if there is one.
-- Replacing a lead that is still running, such as one out of quota, takes your explicit request.
+- Replacing a lead clears its [earlier alerts](workstream-schema.md#attention).
 - A governor can also list workstreams with no running lead and offer to start one. It marks those it can't determine. It reads this host's [open-workstream list](workstream-schema.md#open-workstream-list). Other hosts are **provisional**.
 
 ## Workstream record
@@ -98,7 +98,7 @@ The only stored state is **active**. Finished and dropped are outcomes, logged a
 | Update | Workflow commands, and the general editing command | [Expected changes](workstream-concept.md#records-and-storage) are picked up; surprises pause and ask. A command that moves the worktree updates the list entry. |
 | PR merged | `/merge`, or a command that finds the merge | Only the PR's state changes. |
 | Finish | `/finalize`, so also `/land` | Asks first if commits are unpushed or no PR merged. Logs, then destroys the records and the list entry. |
-| Drop | A new drop command | Ends and finalizes without a merge. Asks separately about the PR, remote branch, unpushed or uncommitted work, and worktree. It closes or deletes only what you confirm. The records and list entry are destroyed even if the worktree stays. |
+| Drop | A new drop command | Throws the work out after [one summary and confirmation](workstream-ui.md#drop): stops its sessions, closes any open PR, removes the worktree and both branches, then destroys the records and list entry. If anything is left, it reports it and keeps the entry, using a temporary copy of the records saved outside the worktree until the whole drop succeeds. The ticket stays open. |
 
 Finish and drop destroy linked session records first and the workstream record last. An interrupted run leaves the workstream active; run it again. A rerun may log an event twice.
 
@@ -140,7 +140,6 @@ Record writes belong to the workstream commands; hooks and launchers only call t
 | Clean end | `SessionEnd` (**Seen**), often missing | `SessionEnd` (**Doc**), also after 30 idle minutes; [not trusted alone](#codex-end-events) | **Gap** | **Gap**; `Stop` ends a run, not a session |
 | Removal from the agent's list | **Unverified**: hook and on-disk effect of double Ctrl-X | `SessionEnd` on archive or delete of an open conversation (**Doc**); same reason as other ends, so [not trusted alone](#codex-end-events) | **Gap**; standalone delete skips plugins (**3P**) | **Gap** |
 | Running check | Per-process files matched 4 of 4 live processes (**Seen**, one look); idle-stopped sessions **Unverified** | Lock files and shared server (**Unverified**) | **Gap** | `presence/` lock files (**Unverified**) |
-| Hook can prompt the lead check | Added context (**Doc**) | Added context (**Doc**) | **Unverified** | **Unverified** |
 
 | Activity and attention (**provisional**) | `Stop`, `Notification`, `PermissionRequest`, `UserPromptSubmit` (hooked here for tab color; the last also clears `!`) | The same events except `Notification` (hooked here) | **Unverified** | `Stop`, `PreInvocation` (**Doc**) |
 
@@ -166,23 +165,23 @@ Hook limits:
 - Codex hooks here are configured only in the local `~/.codex/hooks.json`. Payloads and daemon-launched threads are **Unverified**.
 - agy and OpenCode have no record hooks configured.
 - **Unverified** for all agents: passing launcher declarations through background daemons, writing session records from a sandbox, and telling headless helpers from scheduled runs.
-- When a hook can't match a new ID to the old one after `/clear`, the new record gets only the automatic link, even if the old one was talk or governor, and the lead check applies.
+- When a hook can't match a new ID to the old one after `/clear`, the new record is unlinked with no purpose until you declare one.
 - A replaced lead that is still running has no known way to be told.
 
-**Provisional:** activity, attention, the source of the running check, and anything across hosts. A session on another host counts as "can't tell".
+**Provisional:** activity, attention, the source of the running check, and anything across hosts. A session on another host counts as "can't tell" unless its own host ran the check for the current, successful read. A stale or last-seen result counts as "can't tell". Even a current remote result is only a guide: it is [validated again](workstream-ui.md#stale-and-remote-information) before connecting, stopping, dropping or replacing.
 
 ## Walkthroughs
 
 ### Agent handoff
 
 1. A Claude lead runs out of quota. You ask a governor to hand the workstream to Codex.
-2. Takeover runs the lead check. The old agent is running or unknown, so your request is what authorizes replacing it.
-3. Takeover marks the old record `ended` (replaced). This edits only the record, so it works when the old agent can't respond.
+2. The old agent is running or unknown, so takeover warns you. Your request authorizes replacing it.
+3. Takeover marks the old record `ended` (replaced). This edits only the record, so it works when the old agent can't respond. [`/handoff`](workstream-ui.md#switch-the-lead-agent) instead moves the role once the new session is validated.
 4. It launches Codex in the worktree, declaring link, lead and implement, with the workstream record, ticket, code and old transcript path.
-5. Codex's start hook creates the new record.
+5. Codex's start hook creates the new record. Once it takes the role, the old lead's earlier alerts clear.
 6. The old record stays until the workstream ends. If the old agent resumes after the new one took the role, it is a helper.
 
-A responsive old agent changes nothing: there are no progress notes to collect. If the launch fails, the old record is `ended` but still holds the role, so the next lead check can fill it. If the old agent resumes first, it is still lead. With no transcript path, the new agent works from the record, ticket and code.
+A responsive old agent changes nothing about a takeover: there are no progress notes to collect. If the launch fails, the old record is `ended` but still holds the role, so the next lead check can fill it. If the old agent resumes first, it is still lead. With no transcript path, the new agent works from the record, ticket and code.
 
 ### A talk becomes a workstream
 
@@ -213,8 +212,8 @@ Nothing here is repaired automatically. Removing unlinked records and broken lin
 | Worktree moved by hand | It looks gone, so its non-running sessions can be destroyed. Move it with a workflow command. |
 | Missing list entry | The workstream isn't listed, and its sessions' records stay. |
 | Corrupt or unreadable record | Reported; fix or delete it by hand. |
-| Worktree or branch kept after a drop | Clean up by hand. |
-| Talk or governor session whose purpose is lost: resumed after its record was destroyed, or an unmatched `/clear` | In a workstream worktree, the new record is linked. Declare the purpose again to remove the link. |
+| Anything a drop couldn't remove | Reported, and the entry stays. Retry or clean up by hand. |
+| Session whose identity is lost: resumed after its record was destroyed, or an unmatched `/clear` | It is standalone. Declare its purpose, or tell it which workstream to take over. |
 | Missing or pruned transcript | Handoff proceeds without it. |
-| Worktree with no workstream record | Sessions there are unlinked; ask for a record to be created. |
+| Worktree with no workstream record | It still shows in the [list](workstream-ui.md#the-triage-list). Ask for a record, or drop it. |
 | Workstream with no session records, including all that predate them | The lead check asks before filling the role. |
