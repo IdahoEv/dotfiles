@@ -84,7 +84,7 @@ All settings resolve `env > project > machine > user conf > default`, via the sa
 
 ## Validation status
 
-Unit and integration tests (`tools/lib/mem_guard_test.py`, `tools/mem-guard.test.sh`, plus launch-path cases in `start-ticket.test.sh` and `agy-tmux.test.sh`) run on Linux with fixtures for host pressure. The macOS reading was **not validated on a real Mac** when this was written. Check on a Mac before relying on it:
+Unit and integration tests (`tools/lib/mem_guard_test.py`, `tools/mem-guard.test.sh`, plus launch-path cases in `start-ticket.test.sh`) run on Linux with fixtures for host pressure. The macOS reading was **not validated on a real Mac** when this was written. Check on a Mac before relying on it:
 
 1. `sysctl -n kern.memorystatus_vm_pressure_level` prints `1`, `2` or `4`.
 2. `memory_pressure | grep 'free percentage'` prints a percentage (the guard treats a missing line as "free % unknown", not an error).
