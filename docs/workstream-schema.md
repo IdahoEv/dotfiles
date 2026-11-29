@@ -123,6 +123,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | `provider` | `github`, `shortcut`; open set | yes | Key and commands; a chain may mix providers | A bare number doesn't say which tracker |
 | `id` | string | yes | Identifying the ticket | Not reliably in the branch name |
 | `url` | string | no | Links, where the provider's URL can't be built | Not every provider's URL can be built |
+| `title` | string | no | The [ticket title](workstream-templates.md#attributes) attribute; `NA` when absent. A saved copy: what refreshes it is not yet designed | Saves a lookup in offline displays |
 
 ### PRs
 
