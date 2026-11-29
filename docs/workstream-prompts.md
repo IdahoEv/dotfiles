@@ -25,7 +25,7 @@ Apply to each file, or to each part of a mixed file. The first match wins.
 
 ## Inventory and classification
 
-Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool config, `workflow/manifest.txt`, reference docs under `docs/` (including `cloud-workflow.md` †) and stray task files are not prompts and have no row.
+Sizes are lines / words. Scripts have no row, except hooks and the kickoff text listed under [Kickoffs and templates](#kickoffs-and-templates-tools). Statusline files, sounds, plugin and tool config, `workflow/manifest.txt`, reference docs under `docs/` (including `cloud-workflow.md` †) and stray task files are not prompts and have no row.
 
 ### Commands (`dot_claude/commands/`)
 
@@ -136,6 +136,7 @@ The `/open-pr` sibling-session kickoff is inside `open-pr.md`.
 | `start-ticket.sh` `unattended_block` | Unattended review rules | 12 / 148 | Implement | Mixed | split | Handoff plus caps and bot names |
 | `start-ticket.sh` kickoff assembly | Assemble the ticket kickoff | 29 / 156 | Implement | Core | T2 | Session setup |
 | `workflow-session.sh` kickoff | Kickoff for `/workflow` sessions | 16 / 155 | `/workflow` | Retire | item | Session script retired |
+| `lib/codex_workflow.py` `context` | Prefix the kickoff for local Codex sessions | 8 / 51 | Implement, Talk | Replace † | — | Loads the Codex adapter, so follows it |
 
 ### Codex wrappers (`dot_codex/skills/`)
 
