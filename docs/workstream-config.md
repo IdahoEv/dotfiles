@@ -2,7 +2,7 @@
 
 **Decision:** Fovea reads one `config.yaml` per layer: defaults, user, repo, personal project, then workstream. A required check blocks `fovea merge` and names the file that required it. M1 has no setting overrides from the environment and no runtime reading of dotfiles settings.
 
-This is the target design for `IdahoEv/Fovea`; nothing here is built, and it does not describe dotfiles' current settings. The module layout and prompt-ownership designs are not yet merged, so anything that depends on them is provisional.
+This is the target design for `IdahoEv/Fovea`; nothing here is built, and it does not describe dotfiles' current settings. [Module layout](workstream-code-layout.md) and [prompt ownership](workstream-prompts.md) are designed separately.
 
 ## Layers
 
@@ -79,7 +79,7 @@ merge:
 - A PR is ready to merge when it is open, every enabled review is `accepted`, so is every record entry not covered by a disabled review, and every required condition passes. Only required checks block `fovea merge`.
 - A check required by the base branch's repo file stays required if the worktree's copy removes or changes it. The whole `reviews.<name>` or `merge.conditions.<name>` entry comes from the base copy. A base review also replaces any worktree repo review with the same `source` and `reviewer`. P and W can still waive either kind.
 - **Waiver:** at your instruction, the agent writes `required: false` into the workstream's settings. Nothing else is recorded.
-- Agents need your approval of the exact change before changing a check in any layer or prompt. A repo file that weakens a user-level check produces a notice.
+- Agents need your approval of the exact change before changing a check in any layer or prompt. A repo file that weakens a user-level check produces a [warning](#weakened-check-warning).
 
 ```
 fovea merge: blocked by reviews.audit
@@ -93,6 +93,19 @@ fovea merge: blocked by reviews.audit
 - A push after acceptance leaves a review `accepted`, because the record stores no reviewed commit. Only the record's stage-reset and after-merge rules make it count as not done. The commit can be added later.
 - Running `gh pr merge` directly, or editing settings or records, bypasses the check.
 - The base-branch rule covers settings only. A branch can still edit the audit's reviewer prompt.
+- **Required reviews are not a security boundary.** They guard against agents drifting or taking shortcuts. Security policy belongs in the repo's merge procedures.
+
+### Weakened-check warning
+
+- Before relying on a repo file that weakens a user-level check, Fovea warns you and names the file.
+- The warning offers "don't show this warning again for this case". The same case means the same repo, setting, user value and repo value, so a change to either value shows it again.
+- The dismissal is stored in your personal project settings, written by the agent at your instruction. A repo without a personal project layer can't store one.
+
+```yaml
+warnings:
+  dismissed_checks:
+    - {setting: reviews.audit.required, user: true, repo: false}
+```
 
 ## Sensitive values
 
@@ -113,6 +126,7 @@ Every key may also come from D. "Later" keys are not accepted in M1; the name sh
 | `reviews.<name>.max_rounds` | int ≥ 1 | 5 | URPW | `2` |
 | `reviews.<name>.request` | bool; false waits for bots that review unasked | true | URPW | `false` |
 | `review.independent` | bool | true | URPW | `false` |
+| `warnings.dismissed_checks` | list of `{setting, user, repo}` | empty | P | see [warning](#weakened-check-warning) |
 | `merge.conditions.checks.required` | bool | false | URPW | `true` |
 | `merge.conditions.approval.required` | bool | false | URPW | `true` |
 | `merge.conditions.clean.required` | bool; no conflicts, uncommitted or unpushed work | false | URPW | `true` |
@@ -133,7 +147,7 @@ Every key may also come from D. "Later" keys are not accepted in M1; the name sh
 
 The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 
-**Known gap:** the repo layer outranks the user layer, so a committed file can turn off a `safety.*` setting or `workflow.user_merges` that you left on or set yourself. No notice appears, because the weakening notice covers only checks, and these settings rank above agent instructions. An agent could then weaken tests, push to the default branch, report less honestly or merge without you. The fix is [to be investigated](#later).
+**Known gap:** the repo layer outranks the user layer, so a committed file can turn off a `safety.*` setting or `workflow.user_merges` that you left on or set yourself. No warning appears, because the [weakened-check warning](#weakened-check-warning) covers only checks, and these settings rank above agent instructions. An agent could then weaken tests, push to the default branch, report less honestly or merge without you. The fix is [to be investigated](#later).
 
 ### Providers, git, launch and naming
 
@@ -192,11 +206,11 @@ The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 | Project review | settings in `project-review.md`, which stays a prose file in M1 |
 | Telemetry | classifier model and account, typing speed, retention, ticket-type mapping |
 | Tooling | `config set`, environment overrides, editor schema |
-| Safety (later milestone) | Investigate the [`safety.*` and `workflow.user_merges` gap](#workflow-checks-and-review) in depth before choosing a design. First idea, not agreed: warn when a critical safety setting differs between the repo and user layers, and let a personal project override silence it |
+| Safety (later milestone) | Investigate the [`safety.*` and `workflow.user_merges` gap](#workflow-checks-and-review), and how to protect a required reviewer's prompt from branch edits, in depth before choosing a design. First idea, not agreed: warn when a critical safety setting differs between the repo and user layers, and let a personal project override silence it |
 
 ## Migration from current settings
 
-Fovea reads no dotfiles settings at runtime. You convert your files once. Dotfiles keeps reading its own until it is retired, so both sets exist during that time. This replaces the earlier design's fallback layer and #280's `settings/legacy.py`.
+Fovea reads no dotfiles settings at runtime. You convert your files once. Dotfiles keeps reading its own until it is retired, so both sets exist during that time. There is no legacy fallback layer.
 
 | Today | Target |
 |---|---|
@@ -241,15 +255,13 @@ Fovea reads no dotfiles settings at runtime. You convert your files once. Dotfil
 
 ## Effects on other issues
 
-These issues are not edited here.
-
 | Issue | Effect |
 |---|---|
-| #280 modules | no legacy settings fallback (`settings/legacy.py`); YAML parsing must report line numbers |
-| #288 prompts | its open precedence and notice cases are settled here; command hooks are deferred |
+| #280 modules | its doc now drops environment overrides and the legacy settings fallback; YAML parsing must report line numbers |
+| #288 prompts | its doc now points here for precedence and the weakened-check warning; command hooks are deferred |
 | #236, #238 | dotfiles work, unaffected; only the naming keys carry over |
 | PR #262 | its `workstream-config.md` edit conflicts with this file; drop it when rebasing. Its supersession note doesn't apply to this design |
 
 ## Instruction precedence
 
-Your words in the session, then Fovea settings in layer order, then agent instructions, then Fovea defaults. Each agent resolves its own user and project instructions. Scripts obey only Fovea settings, and prose cannot override a required check.
+Your words in the session, then Fovea settings in layer order, then agent instructions, then Fovea defaults. Each agent resolves its own user and project instructions. Agent instructions can therefore change a stop or safety rule only where no Fovea setting sets it, and loading them needs no approval. Scripts obey only Fovea settings, and prose cannot override a required check.
