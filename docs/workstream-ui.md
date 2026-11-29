@@ -109,7 +109,7 @@ Below them come waiting, working, idle, and ended or unknown entries, then the [
 
 ## Merge readiness
 
-"Ready to merge" raises `[!]` even with no agent running. It means every condition your settings require has passed, and the work is waiting for you. Settings choose from built-in conditions at the user or project [layer](workstream-config.md#layers):
+"Ready to merge" raises `[!]` even with no agent running. It means every condition your settings require has passed, and the work is waiting for you. Settings choose from built-in conditions at any [layer](workstream-config.md#layers), including for a single workstream, and weakening a required one needs your approval:
 
 | Condition | Example: solo project | Example: team project |
 | --- | --- | --- |
