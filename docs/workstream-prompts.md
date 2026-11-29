@@ -20,11 +20,12 @@ Apply to each file, or to each part of a mixed file. The first match wins.
 - `item` in the Test column: the owner decided that item directly. This covers cases where the only argument was that another approach would also work.
 - Numbers (parallel chains, review rounds, caps, thresholds) are Fovea settings with default values.
 - **Retire** and **Replace** are dispositions, not classes. #289 decides the form of replacements.
+- **Provider** is a destination, not a class: tracker- or bot-specific text moves to a provider module, and T1 does not make it personal †. Which modules ship and how one is chosen are open for #280.
 - **Core versus default:** a default has a supported way to replace, extend or disable it. Changing core means replacing the whole prompt at the user's own risk.
 
 ## Inventory and classification
 
-Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool config, `workflow/manifest.txt` and stray task files are not prompts and have no row.
+Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool config, `workflow/manifest.txt`, reference docs under `docs/` (including `cloud-workflow.md` †) and stray task files are not prompts and have no row.
 
 ### Commands (`dot_claude/commands/`)
 
@@ -69,10 +70,10 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 | `project-lenses/project-lens-plan.md` | Lens: plan fit | 22 / 247 | Project review | Default | T3 | Replaceable review practice |
 | `project-lenses/project-lens-quality.md` | Lens: code quality | 23 / 279 | Project review | Default | T3 | Replaceable review practice |
 | `project-lenses/project-lens-triage.md` | Lens: ticket triage | 32 / 333 | Project review | Default | T3 | Replaceable review practice |
-| `codebase-analyzer.md` | Explain implementation | 143 / 815 | `/research_codebase` | Retire | item | Research set retired |
-| `codebase-locator.md` | Find files | 122 / 746 | `/research_codebase` | Retire | item | Research set retired |
-| `codebase-pattern-finder.md` | Find similar code | 192 / 914 | `/research_codebase` | Retire | item | Research set retired |
-| `web-search-researcher.md` | Research on the web | 123 / 814 | `/research_codebase` | Retire | item | Research set retired |
+| `codebase-analyzer.md` | Explain implementation | 143 / 815 | `/generate_prd`, `/create_plan` | Retire | item | Research set retired |
+| `codebase-locator.md` | Find files | 122 / 746 | `/generate_prd` | Retire | item | Research set retired |
+| `codebase-pattern-finder.md` | Find similar code | 192 / 914 | `/generate_prd`, `/create_plan` | Retire | item | Research set retired |
+| `web-search-researcher.md` | Research on the web | 123 / 814 | none by name | Retire | item | Research set retired |
 | `codebase-introducer.md` | Introduce a new codebase | 128 / 1110 | none | Personal | item | Not part of the workflow |
 | `productivity-coach.md` | Coach on the owner's productivity plan | 58 / 559 | none | Personal | T1 | About the owner |
 | `test-generator.md` | Write tests in the owner's stacks | 148 / 755 | none | Personal | item | Not part of the workflow |
@@ -85,7 +86,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 | `local-review-cycle-procedure/SKILL.md` | Bounded review-and-fix cycle | 101 / 2322 | Review manager | Mixed | split | Cycle plus triage and test practice |
 | `project-review-procedure/SKILL.md` | Run a project review | 106 / 987 | Project review | Core | T2 | Command steps |
 | `project-review-apply-procedure/SKILL.md` | Act on a review report | 67 / 718 | Project review | Core | T2 | Command steps |
-| `reviewer-contract/SKILL.md` | Reviewer inputs and output | 55 / 1008 | Review manager | Core | T2 | The manager reads the output |
+| `reviewer-contract/SKILL.md` | Reviewer inputs and output | 55 / 1008 | Review manager | Mixed | split | I/O contract plus a retrieval budget |
 | `review-lens-contract/SKILL.md` | Lens inputs and output | 58 / 673 | Project review | Core | T2 | The manager reads the output |
 | `security-review-rubric/SKILL.md` | Security criteria | 30 / 287 | Security reviewers | Default | T3 | Replaceable review practice |
 | `prompt-review/SKILL.md` | Prompt review criteria | 156 / 1147 | `/prompt-audit`, prompt reviewer | Default | T3 | Keeps agents reliable |
@@ -99,7 +100,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 | Path | Role | Lines / words | Used by | Class | Test | Reason |
 |---|---|---|---|---|---|---|
 | `dot_claude/CLAUDE.md.tmpl` | Global instructions | 162 / 1839 | every Claude session | Mixed | split | Split by section below |
-| `dot_claude/user_writing_voice.md` | Owner's writing voice | 82 / 570 | writing tasks | Personal | T1 | Voice |
+| `dot_claude/user_writing_voice.md` | Owner's writing voice | 82 / 570 | none in repo | Personal | T1 | Voice |
 | `dot_claude/hooks/executable_no-cd-write.py` | Deny `cd` plus write | 81 / 393 | every Claude session | Default | item | Ships with the Claude Code integration |
 | `dot_claude/modify_private_settings.json.tmpl` | Hooks, permissions, plugins | 362 / 898 | every Claude session | Mixed | split | Workflow and machine hooks together |
 | `dot_gemini/config/AGENTS.md.tmpl` | AGY global instructions | 10 / 122 | every AGY session | Mixed | split | Shell rules plus adapter imports |
@@ -110,10 +111,12 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 | Path | Role | Lines / words | Used by | Class | Test | Reason |
 |---|---|---|---|---|---|---|
 | `CLAUDE.md` | This repo's instructions | 34 / 320 | dotfiles sessions | Personal | T1 | This repo only |
+| `AGENTS.md` | This repo's entry point for other agents | 5 / 49 | non-Claude sessions | Personal † | T1 | This repo only |
 | `.claude/governor.md` | This repo's planning facts | 42 / 389 | Governor | Personal | T1 | This repo only |
 | `.claude/kickoff-preamble.md` | This repo's working agreement | 5 / 54 | Implement, Talk | Personal | T1 | This repo only |
 | `.claude/project-review.md` | This repo's review config | 67 / 279 | Project review | Personal | T1 | This repo only |
 | `.claude/agents/pr-reviewers/pr-reviewer-dotfiles-safety.md` | Block private references | 44 / 318 | Review manager | Personal | T1 | This repo only |
+| `.codex/agents/dotfiles-safety-reviewer.toml` | Codex copy of the safety reviewer | 37 / 278 | none by name | Personal † | T1 | This repo only |
 | `.claude/agents/project-lenses/project-lens-dotfiles-safety.md` | Lens: private references | 31 / 310 | Project review | Personal | T1 | This repo only |
 | `.claude/agents/project-lenses/project-lens-prompts.md` | Lens: prompt files | 33 / 287 | Project review | Personal | T1 | This repo only |
 
@@ -123,7 +126,7 @@ The `/open-pr` sibling-session kickoff is inside `open-pr.md`.
 
 | Path | Role | Lines / words | Used by | Class | Test | Reason |
 |---|---|---|---|---|---|---|
-| `session-kickoff.md` | Discussion session rules | 15 / 198 | Talk | Core | T2 | Talk-to-ticket handoff |
+| `session-kickoff.md` | Discussion session rules | 15 / 198 | Talk | Mixed | split | Talk-to-ticket handoff plus a retired label rule |
 | `project-config-templates/governor.md` | Blank planning-facts file | 20 / 74 | Governor | Core | T2 | Commands read it |
 | `project-config-templates/project-review.md` | Blank review config | 49 / 239 | Project review | Core | T2 | Commands read it |
 | `start-ticket.sh` `personal_assets_block` | List the user's project assets | 9 / 102 | Implement, Talk | Core | T2 | Extension discovery |
@@ -210,9 +213,11 @@ Shortcut, CodeRabbit and Copilot text leaves every command prompt for **provider
 | `start.md` | Create worktree and session, repair ticket state, report | Lean enrichment | Provider: tracker repair. Retire: short label rule |
 | `sync.md` | Merge base, resolve conflicts, finish | Run tests only if a resolution touched logic | — |
 | `github-review-procedure` | Fetch, judge, fix, reply, resolve | Quick and Slow modes, approval before commit, AI disclosure | Provider: CodeRabbit and Copilot handling |
-| `local-review-cycle-procedure` | Reviewer discovery, rounds, verdicts, report | Triage bar, failing test first, never disable tests, design gate † | Settings: round cap, retrieval budget. Retire: legacy reviewer migration † |
+| `local-review-cycle-procedure` | Reviewer discovery, rounds, verdicts, report | Triage bar, failing test first, never disable tests, design gate † | Settings: round cap. Retire: legacy reviewer migration † |
+| `reviewer-contract` | Reviewer inputs, read-only rule, output | — | Setting: retrieval budget |
 | `terse-docs` | — | Structure, human voice, code comments; other general drafting sections † | Personal: word budgets, Notion rules |
 | `workflow/SKILL.md` | — | Prompt-writing guidance, as an optional skill | Personal derivative: parts still useful in dotfiles. Retire: the rest and the session script |
+| `session-kickoff.md` | Discussion rules, move onto a ticket | — | Retire: short label rule † |
 | `chain_block` | One worktree and PR, links in order | Light review per link, stop on a stall | Settings: rounds, attempt limit |
 | `sequence_block` | Delivery order | Plan gate, user merges, stuck means stop; design gate as a project setting † | Provider and personal: home and work review text |
 | `unattended_block` | Review wait and handoff | Unattended mode, wait for PR approval | Setting: round cap. Provider: Copilot |
@@ -226,11 +231,11 @@ Shortcut, CodeRabbit and Copilot text leaves every command prompt for **provider
 | Bio, load greeting, explainer-subagent rule | Personal | |
 | Test-driven development, design style, build only what's asked, comment rules | Default | |
 | Tone, reply style, self-contained asks | Default | Fovea's style section |
-| Lean handoffs, verbatim report relay | Default | |
+| Lean handoffs | Default | |
 | `cd` rule | Default | Ships with its hook |
 | Commit pause outside ticket work | Default | On |
 | Ticket implementation: no commit pause, stop when stuck, never weaken tests | Default | Attempt limit is a setting |
-| Worktree creation, already-started kickoff, phases, needs-you, Talk marker | Core | |
+| Worktree creation, already-started kickoff, phases, needs-you, Talk marker | Core | Except the kickoff's plan gate, stop before merge and no force-push: Default † ([Defaults and stops](#defaults-and-stops)) |
 | Branch naming | Provider and ticket-identity settings † | |
 | Documentation errors, env files | Personal | |
 | "Use `terse-docs`" | Default † | Follows the skill |
@@ -263,7 +268,7 @@ So each default's prose must be a small named file, separate from core prompts.
 
 ### Weakening a check
 
-This keeps the rule in [workstream-concept](workstream-concept.md):
+This builds on the rule in [workstream-concept](workstream-concept.md). The last bullet gives notice without asking approval. Whether that satisfies [workstream-config](workstream-config.md), where weakening a required check through any layer needs the user's approval, is open for #282.
 
 - Fovea's defaults declare no enforced blocks. Default stops are workflow steps, and the user's explicit instruction can waive them.
 - The user's own edit to their settings counts as approval.
@@ -291,6 +296,7 @@ People trying Fovea already have their own `CLAUDE.md`, `AGENTS.md`, settings an
 | Hooks | A global hook is opt-in and limited to Fovea sessions where the agent allows |
 | Name clashes | Never overwrite a command, agent or skill; report the clash |
 
+- **Open for #282:** where project, overlay and workstream settings rank in the precedence rule; whether the user's or the project's agent instructions win; whether instructions that weaken a stop or safety rule need approval.
 - **Limit:** scripts obey only Fovea settings. Precedence between pieces of prose depends on the agent's judgment.
 - **Unverified:** whether each agent can load instructions for Fovea sessions only (#289).
 
@@ -356,6 +362,6 @@ None of these issues is edited here.
 
 | Issue | Effect |
 |---|---|
-| #280 modules | Needs provider modules for trackers and review bots; default fragments apart from core prompts; a command registry with aliases; command hooks; the conflict script; a home for the style section |
-| #282 settings | Needs on/off and numeric keys; fragment replace, append and disable; user aliases; hook declarations; source inspection; the approval and project-weakening notices; precedence against agent instructions and settings; `/iterate` project keys and light review |
+| #280 modules | Needs provider modules for trackers and review bots, with a decision on which ship and how one is chosen; default fragments apart from core prompts; a command registry with aliases; command hooks; the conflict script; a home for the style section |
+| #282 settings | Needs on/off and numeric keys; fragment replace, append and disable; user aliases; hook declarations; source inspection; the approval and project-weakening notices; precedence against agent instructions and settings, including its open cases; whether notice is enough when a committed file weakens a check; `/iterate` project keys and light review |
 | #289 prompt format | Must support fragment composition, loading defaults only in Fovea sessions, and non-destructive install; decides what replaces adapters and wrappers and how the Claude Code `cd`-write hook maps to other agents; its feature inventory can start from the tables above |
