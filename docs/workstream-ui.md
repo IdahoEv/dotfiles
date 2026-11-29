@@ -42,6 +42,8 @@ Dotfiles surfaces today, for comparison:
 | Claude statusline | Project, name, tags, PR, sync, reviews, model, effort, context, limits | Claude only; fixed layout; no cost |
 | agy statusline | Git state, agent state, PR, review rounds, model, context, sandbox, tasks | Doesn't read the workstream record |
 | Claude agent view names | Tags and ticket label, rewritten by scripts | Claude background sessions only |
+| Codex thread names | A label set at launch, or later by command | Not kept in step with the record |
+| OpenCode session titles | A label set at launch; the agent adds phase prefixes | No automatic phase sync |
 | [`agy-tmux` dashboard](agy-tmux.md) | agy windows with status, tags, memory, last output; grouping and jump | agy in tmux only; reads status from screen text |
 | iTerm tab color | An alert on a tab | No request or context |
 

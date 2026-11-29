@@ -64,7 +64,7 @@ Updates come from the start events below, purpose changes, takeover, promotion, 
 | --- | --- |
 | Unlinked | When you remove the session from the agent's own list (Claude Code's agent view and its equivalents). Where removal can't be detected, once it has ended or is confirmed not running. |
 | Linked | When its workstream is finished or dropped. Exiting or removing the session only marks it `ended`. |
-| Linked session at finish or drop that is running (usually the one running `/finalize`) or can't be checked | Its link is logged and removed. It then follows the unlinked rule. |
+| Linked session that is running (usually the one running `/finalize`) or can't be checked when its record would be destroyed by a finish, or by a drop the [drop rules](workstream-ui.md#drop) let complete | Its link is logged and removed. It then follows the unlinked rule. |
 | Unlinked session where it can't be told whether it is running | It stays, unless its removal is detected. |
 | Any record you dismiss with the dismiss command | At once, after stopping the session under the [drop rules](workstream-ui.md#drop). Dismissing is never required. |
 
@@ -174,12 +174,12 @@ Hook limits:
 
 1. A Claude lead runs out of quota. You ask a governor to hand the workstream to Codex.
 2. The old agent is running or unknown, so takeover warns you. Your request authorizes replacing it.
-3. Takeover marks the old record `ended` (replaced) and clears its alerts. This edits only the record, so it works when the old agent can't respond. [`/handoff`](workstream-ui.md#switch-the-lead-agent) instead moves the role once the new session is validated.
+3. Takeover marks the old record `ended` (replaced). This edits only the record, so it works when the old agent can't respond. [`/handoff`](workstream-ui.md#switch-the-lead-agent) instead moves the role once the new session is validated.
 4. It launches Codex in the worktree, declaring link, lead and implement, with the workstream record, ticket, code and old transcript path.
-5. Codex's start hook creates the new record.
+5. Codex's start hook creates the new record. Once it takes the role, the old lead's earlier alerts clear.
 6. The old record stays until the workstream ends. If the old agent resumes after the new one took the role, it is a helper.
 
-A responsive old agent changes nothing: there are no progress notes to collect. If the launch fails, the old record is `ended` but still holds the role, so the next lead check can fill it. If the old agent resumes first, it is still lead. With no transcript path, the new agent works from the record, ticket and code.
+A responsive old agent changes nothing about a takeover: there are no progress notes to collect. If the launch fails, the old record is `ended` but still holds the role, so the next lead check can fill it. If the old agent resumes first, it is still lead. With no transcript path, the new agent works from the record, ticket and code.
 
 ### A talk becomes a workstream
 
