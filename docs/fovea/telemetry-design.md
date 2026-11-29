@@ -99,19 +99,19 @@ Listed by priority. **Measured** comes from a clock or a provider's count. **Est
 | --- | --- | --- | --- | --- |
 | `session.started` | A session began or reopened | `tool`, `native_id`, `entry` (`startup`, `resume`, `clear`, `compact`, `fork`), `interface` (`interactive`, `headless`, `subagent`, `scheduled`); `agent_version`?, `purpose`?, `purpose_source`?, `previous_id`?, `forked_from`?, `parent_session_id`?, `config_ref`? (workflow version) | Start hook | 2, 7, 11, 15 |
 | `session.updated` | Purpose changed | `purpose`, `purpose_source` | Record command | 2, 11, 15 |
-| `session.linked` | Joined a workstream or changed role | `role`, `reason` (`created`, `auto`, `declared`, `promoted`, `takeover`, `lead_check`, `resume`, `fork`, `clear`); `replaced_session_id`? | Record command | 1, 11 |
+| `session.linked` | Joined a workstream or changed role | `role`, `reason` (`created`, `declared`, `promoted`, `takeover`, `lead_check`, `resume`, `fork`, `clear`); `replaced_session_id`? | Record command | 1, 11 |
 | `session.unlinked` | Left a workstream | `reason` (`purpose`, `finished`, `dropped`, `gone`) | Record command | 1, 11 |
-| `session.ended` | An end was seen. Often missing, so nothing depends on it | `end_reason` (`exit`, `clear`, `replaced`, `removed`) | End hook, takeover, removal check | 9, 11 |
+| `session.ended` | An end was seen. Often missing, so nothing depends on it | `end_reason` (`exit`, `clear`, `replaced`, `removed`, `unknown`) | End hook, takeover, removal check | 9, 11 |
 | `session.destroyed` | Final entry before the record goes | `tool`, `native_id`, `transcript_path` or `transcript_gap`; plus `workstream_id` and `tickets` if it was linked | Dismiss, cleanup, finish, drop | 11 |
 | `turn.started` | The agent began working | `trigger` (`prompt`, `command`, `skill`, `agent_message`, `schedule`, `continuation`), `actor` (`user`, `automation`, `unknown`); `name`? (command or skill), `input_chars`?, `pasted_chars`?, `input_kind`? (`typed`, `pasted`, `dictated`, `mixed`, `unknown`) | Prompt-submit hook or adapter | 3, 8, 12–15 |
 | `turn.ended` | The agent stopped | `outcome` (`completed`, `interrupted`, `failed`); `error_type`? (fixed list) | Stop, failure and interrupt hooks | 3, 8, 9, 12, 13, 15 |
 | `prompt.labeled` | What you were asking for | `labels`, `label_list_version`, `classifier_model` | [Batch classifier](#prompt-labels) | 12 |
 | `attention.opened` | Something needs you | `wait_id`, `scope` (`session`, `workstream`), `cause`; `request`?, `effort`?, `subject`? | Question, permission and notification hooks; workflow commands | 3, 8, 13, 15 |
-| `attention.closed` | It no longer does | `wait_id`, `cleared_by` (`reply`, `command`, `subject_changed`, `stage`, `destroyed`), `resolution` (`answered`, `approved`, `denied`, `cancelled`, `unknown`); `input_chars`?, `input_kind`? | Same | 3, 8, 13–15 |
+| `attention.closed` | It no longer does | `wait_id`, `cleared_by` (`reply`, `command`, `subject_changed`, `stage`, `session_exit`, `session_clear`, `session_removed`, `lead_replaced`, `clear_alert`, `destroyed`), `resolution` (`answered`, `approved`, `denied`, `cancelled`, `unknown`); `input_chars`?, `input_kind`? | Same | 3, 8, 13–15 |
 | `input.active_time` | Seconds the agent counted you as active | `seconds`, `from`, `to` | Claude OpenTelemetry adapter | 14 |
 | `span.completed` | One timed piece of agent work | `kind` (`model_request`, `tool`, `test`, `subagent`, `compaction`), `ended_at`, `outcome`; `started_at`?, `duration_ms`?, `ttft_ms`?, `name`? (tool or subagent type), `model`?, `effort`?, `query_source`?, `error_type`?, `command_fingerprint`?, `source_ref`? (the agent's tool-use, request or subagent ID) | Tool, model and subagent hooks, extractors, OpenTelemetry | 3, 4, 9, 12 |
 
-`cause` is the record's open set (`question`, `plan-approval`, `design-gate`, `auth`, `reviewer-failed`, `review-stalled`, `no-pr`) plus `permission`. `wait_id` is the [attention entry](../workstream-schema.md#attention)'s. For a wait with no entry, the adapter uses the agent's request ID. Without one, the writer assigns a random ID that no close matches.
+`cause` is the record's open set (`permission`, `question`, `plan-approval`, `design-gate`, `auth`, `reviewer-failed`, `review-stalled`, `no-pr`). `wait_id` is the [attention entry](../workstream-schema.md#attention)'s. For a wait with no entry, the adapter uses the agent's request ID. Without one, the writer assigns a random ID that no close matches.
 
 ### Usage and quota
 

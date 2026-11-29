@@ -36,7 +36,7 @@
 | `ticket.start` | `command.completed` (`kickoff`); first success also infers `workstream.created` | No title, labels or ticket type; `provider` and `chain` carry over |
 | `session.launch` | `command.completed` (`session-launch`) | |
 | `session.start` | `session.started` | `source` becomes `entry`. `interface` is required and the old log lacks it, so these are skipped |
-| `session.end` | `session.ended` | `clear` stays; any other reason becomes `exit`, inferred |
+| `session.end` | `session.ended` | `clear` and `exit` stay; any other reason becomes `unknown` |
 | `session.fail` | `turn.ended` (`failed`) | `error` becomes `error_type` |
 | `subagent.stop` | `span.completed` (`subagent`) | End only, with no `outcome`, so skipped |
 | `phase` `PLAN`, `WIP`, `REVIEW` | `workstream.stage` | |
