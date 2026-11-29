@@ -55,7 +55,7 @@ Dotfiles surfaces today, for comparison:
 | --- | --- |
 | Workstream | Every open one, with or without an agent or a worktree |
 | Worktree with no record | Every worktree of a known project, so forgotten work shows. Main and deploy checkouts are excluded **[D12]** |
-| Ad-hoc session | A session outside any workstream that Fovea detects running, or that has an unresolved alert. Talk and governor sessions keep their purpose tag |
+| Standalone session | A session outside any workstream that Fovea detects running, or that has an unresolved alert. Talk, iterate, governor and project review sessions keep their purpose tag |
 
 The list holds:
 
@@ -202,7 +202,7 @@ Rarer situations need no predefined recovery; work them through with an agent or
 | Start through Fovea for a workstream | The session gets the workstream and role you asked for |
 | Start an agent yourself, then tell it to take over a workstream | It uses the takeover steps |
 | Start an agent yourself and say nothing | No link, lead check or role change, even inside a worktree |
-| Resume, compact or `/clear` a session Fovea knows | It keeps its identity when Fovea can match it; otherwise it is ad-hoc until you tell it where it belongs |
+| Resume, compact or `/clear` a session Fovea knows | It keeps its identity when Fovea can match it; otherwise it is standalone until you tell it where it belongs |
 
 ### Jump
 
@@ -217,7 +217,7 @@ Rarer situations need no predefined recovery; work them through with an agent or
 | Result | Records and list |
 | --- | --- |
 | Cleanup succeeds | The entry, its record and its stopped sessions' records are removed |
-| A session is running or can't be checked | It is unlinked; if detected running, it shows as ad-hoc |
+| A session is running or can't be checked | It is unlinked; if detected running, it shows as standalone |
 | Cleanup fails after a merge | The gray `[DONE]` entry gains `[!]` and names what blocked it, such as uncommitted or untracked files |
 | `/land` can't merge | The workstream stays active, with `[!]` and the reason |
 | You merge on GitHub | A refresh turns the entry gray `[DONE]` |

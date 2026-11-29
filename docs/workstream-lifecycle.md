@@ -9,7 +9,7 @@ This is the target design; none of it is built. It extends the [concept](workstr
 | Term | Meaning |
 | --- | --- |
 | Linked | The session record holds a workstream ID. |
-| Unlinked | It holds none: talk, governor, project review and ad-hoc sessions, including any you start yourself and tell nothing. A talk can gain one later. A link to a [gone](workstream-schema.md#open-workstream-list) workstream, one listed on this host whose worktree is missing, is cleaned up like no link. With no list entry, or a failed lookup or unreadable record, the session record stays. |
+| Unlinked | It holds none: standalone sessions, including talk, governor, project review and any you start yourself and tell nothing. A talk can gain one later. A link to a [gone](workstream-schema.md#open-workstream-list) workstream, one listed on this host whose worktree is missing, is cleaned up like no link. With no list entry, or a failed lookup or unreadable record, the session record stays. |
 | Lead | The one linked session responsible for moving the workstream forward. It is a role, not a status: a lead can be working, waiting or exited. v0 has at most one. |
 | Helper | Any other linked session. |
 | Not running | Confirmed from evidence on the same host, never from age. A stopped process may still be resumable. |
@@ -42,7 +42,7 @@ Updates come from the start events below, purpose changes, takeover, promotion, 
 | Subagent | No record. |
 | Headless run | Helpers spawned by tools get none. Scheduled unattended runs do. |
 
-- **A session's folder never links it.** It gets a workstream and role only from a Fovea launch or command, your instruction, or carry-over from the same session through resume, compact, `/clear` or fork. When Fovea can't match it, it is ad-hoc until you tell it where it belongs.
+- **A session's folder never links it.** It gets a workstream and role only from a Fovea launch or command, your instruction, or carry-over from the same session through resume, compact, `/clear` or fork. When Fovea can't match it, it is standalone until you tell it where it belongs.
 - Launchers create no session records, so a launched session can be invisible until its first hook. A launch that fails before then leaves only launch telemetry. A rerun can't find that session from records and may start a second one.
 - A launcher can declare a link, role or purpose for the start hook to apply. The hook never claims the lead on its own.
 
@@ -52,7 +52,7 @@ Updates come from the start events below, purpose changes, takeover, promotion, 
 | --- | --- |
 | Launcher or command, including one run in a hand-started session | `/start`'s new session and takeover set implement, `/discuss` talk, `/governor` governor. |
 | You | Declare or change it in plain words. Your declaration beats an agent's guess. |
-| Agent | May fill a blank on an unlinked ad hoc session when your prompt makes it clear. It never asks. |
+| Agent | May fill a blank on an unlinked session when your prompt makes it clear. It never asks. |
 
 - Setting talk or governor removes the link. A guessed purpose never changes a link.
 - A talk promoted to work keeps its record, gains the link, and its tag becomes implement. The workstream slug is drafted from the talk's goal, unless a ticket supplies one.
@@ -211,7 +211,7 @@ Nothing here is repaired automatically. Removing unlinked records and broken lin
 | Missing list entry | The workstream isn't listed, and its sessions' records stay. |
 | Corrupt or unreadable record | Reported; fix or delete it by hand. |
 | Anything a drop couldn't remove | Reported, and the entry stays. Retry or clean up by hand. |
-| Session whose identity is lost: resumed after its record was destroyed, or an unmatched `/clear` | It is ad-hoc. Declare its purpose, or tell it which workstream to take over. |
+| Session whose identity is lost: resumed after its record was destroyed, or an unmatched `/clear` | It is standalone. Declare its purpose, or tell it which workstream to take over. |
 | Missing or pruned transcript | Handoff proceeds without it. |
 | Worktree with no workstream record | It still shows in the [list](workstream-ui.md#the-triage-list). Ask for a record, or drop it. |
 | Workstream with no session records, including all that predate them | The lead check asks before filling the role. |

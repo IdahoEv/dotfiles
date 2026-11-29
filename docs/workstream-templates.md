@@ -2,7 +2,7 @@
 
 **Every attribute can go in any name, statusline or Fovea pane, in several formats, through one small template language.** The goal is to let you dial in what focuses your attention with as little searching as possible. Missing values are handled predictably, and each screen has a default.
 
-This is the target design; none of it is built. It belongs to the [UI design](workstream-ui.md). Item and format names are proposals; the syntax and default templates are agreed.
+This is the target design; none of it is built. It belongs to the [UI design](workstream-ui.md). Item and format names, and the list row layout, are starting points; the syntax and the other default templates are agreed.
 
 ## Attributes
 
@@ -33,18 +33,18 @@ A one-line description of what a session or workstream is for and aims to do. Th
 - A workstream's summary defaults to its ticket title when all three are true: it has exactly one ticket, the title describes the work properly, and the title is short enough.
 - Otherwise Fovea asks an agent to write one of the right length. An agent also writes the summary of a session with no ticket.
 - You can override it with a command, and nothing automatic overwrites your text.
-- A lead shows its workstream's summary; helpers and ad-hoc sessions have their own.
+- A lead shows its workstream's summary; helpers and standalone sessions have their own.
 - It is separate from the full title, which also names the PR.
 - Possible uses are an optional third statusline line, for anyone who finds it worth the space, and the [urgent-item header](workstream-ui.md#surfaces). The default statusline stays at two lines.
 
 ### Entry kind
 
-Says what a line stands for. Tags often imply it, but a template can state it, in one glyph or a word. The glyphs are proposals.
+Says what a line stands for. Tags often imply it, but a template can state it, in one glyph or a word. These glyphs are milestone 1 starting points; their appearance in terminal fonts and herdr is unchecked.
 
 | Kind | `{kind}` | ASCII | `{kind.long}` |
 | --- | --- | --- | --- |
-| Workstream | `◆` | `#` | `workstream` |
-| Session outside any workstream | `◇` | `~` | `ad-hoc` |
+| Workstream | `≋` | `~` | `workstream` |
+| Session outside any workstream | `◇` | `.` | `standalone` |
 | Helper inside a workstream | `↳` | `>` | `helper` |
 | Worktree with no record | `○` | `o` | `worktree` |
 
