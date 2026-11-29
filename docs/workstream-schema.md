@@ -103,8 +103,8 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | `created_at` | time | yes | Create | Displays, triage | Spotting old, forgotten work | Not recoverable later |
 | `slug` | lowercase words | yes | Create, rename | Naming, displays | [Names](workstream-concept.md#names) | A drafted slug can't be reproduced |
 | `title` | string | no; defaults to the slug | Create, edit command; an agent, without asking, when the goal is clearer than the slug | PR title, displays | The workstream's goal in full | You or the agent state it; a slug is too short to hold it |
-| `summary` | string, one line | no | Agent, or your command | Displays, triage | A [fuller description](workstream-templates.md#summary) than the slug. A lead shows it | Writing it needs the agent |
-| `summary_source` | `user`, `agent` | with `summary` | Same | Summary updates | An agent never overwrites your text | Not recoverable later |
+| `summary` | string, one line | no | Kickoff from a [suitable ticket title](workstream-templates.md#summary), agent, or your command | Displays, triage | A [fuller description](workstream-templates.md#summary) than the slug. A lead shows it | It may need an agent to write it |
+| `summary_source` | `user`, `ticket`, `agent` | with `summary` | Same | Summary updates | Nothing automatic overwrites your text | Not recoverable later |
 | `tickets` | list of [tickets](#tickets); may be empty | yes | Kickoff, edit command | Naming, PR, telemetry | Linking and chaining work | Branch names don't reliably hold them |
 | `branch` | string | yes | Create, commands that switch branches | Commands, surprise check | Noticing an unexpected branch | git shows the current branch, not the expected one |
 | `prs` | list of [PRs](#prs); may be empty | yes | PR commands and sync | Commands, displays, lists | Several PRs over one workstream | History, offline display and surprise checks |

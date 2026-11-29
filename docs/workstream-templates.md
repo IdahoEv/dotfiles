@@ -11,7 +11,7 @@ The library is meant to grow. Whether an agent can supply an item is [declared b
 | Group | Items |
 | --- | --- |
 | Work | Project or repo; ticket numbers, chain and URLs; ticket title; slug or goal; [summary](#summary); full title; branch; working directory |
-| Session | Agent; host; session type and role; session count; group |
+| Session | [Entry kind](#entry-kind); agent; host; session type and role; session count; group |
 | Progress | Workstream phase; tags; review rounds and acceptance for each reviewer (local, bot, human); review finding counts |
 | PR | Name, number, URL, state, review decision, check state, merge conflicts. Only the current PR shows; a history command is later |
 | Tree | Dirty, ahead, behind; changed and untracked file counts |
@@ -30,10 +30,25 @@ Cost is there to spot expensive sessions and runaway loops, to judge what a sett
 
 A one-line description of what a session or workstream is for and aims to do. The slug is three or four words; the summary may use up to a full line when that is clearer.
 
-- An agent writes it. You can override it with a command, and an agent never overwrites your text.
+- A workstream's summary defaults to its ticket title when all three are true: it has exactly one ticket, the title describes the work properly, and the title is short enough.
+- Otherwise Fovea asks an agent to write one of the right length. An agent also writes the summary of a session with no ticket.
+- You can override it with a command, and nothing automatic overwrites your text.
 - A lead shows its workstream's summary; helpers and ad-hoc sessions have their own.
 - It is separate from the full title, which also names the PR.
 - Possible uses are an optional third statusline line, for anyone who finds it worth the space, and the [urgent-item header](workstream-ui.md#surfaces). The default statusline stays at two lines.
+
+### Entry kind
+
+Says what a line stands for. Tags often imply it, but a template can state it, in one glyph or a word. The glyphs are proposals.
+
+| Kind | `{kind}` | ASCII | `{kind.long}` |
+| --- | --- | --- | --- |
+| Workstream | `◆` | `#` | `workstream` |
+| Session outside any workstream | `◇` | `~` | `ad-hoc` |
+| Helper inside a workstream | `↳` | `>` | `helper` |
+| Worktree with no record | `○` | `o` | `worktree` |
+
+`{kind.helper}` shows the glyph for helpers only, and is hidden otherwise.
 
 ### Several sessions in one workstream
 
@@ -139,13 +154,13 @@ claude_statusline:        # also the default non-Claude herdr footer
 
 ```text
 rich_title:
-  {attention}{tags} {project?} {ticket?} {goal<} {pr?} {git.sync?}
+  {kind.helper}{attention}{tags} {project?} {ticket?} {goal<} {pr?} {git.sync?}
 
 simple_list:
-  {attention}{tags} {ticket?} {goal<}
+  {kind.helper}{attention}{tags} {ticket?} {goal<}
 ```
 
-`rich_title` is a proposal drawn from today's first statusline line, with color and links. `simple_list` carries `[!]`, the phase and review tags, and the ticket and slug.
+`rich_title` draws on today's first statusline line, with color and links. `simple_list` carries `[!]`, the phase and review tags, and the ticket and slug. Both mark helpers, because another tool's list may not nest them under their lead.
 
 `simple_list` is also the lowest common denominator. It fills a row where capabilities are poor or unknown and you haven't written a template. In a richer place without your template, Fovea uses its best default for that place. To suit a limited place, write a different template for it.
 

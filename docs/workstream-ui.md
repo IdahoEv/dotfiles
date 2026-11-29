@@ -59,7 +59,7 @@ Dotfiles surfaces today, for comparison:
 
 The list holds:
 
-- each workstream's lead and helpers;
+- each workstream's lead and helpers, and every line's [kind](workstream-templates.md#entry-kind);
 - each entry's status, [urgency](#urgency-and-status) order and name;
 - a note on a worktree entry about any unlinked session in its folder;
 - grouping of sessions on the same ticket;
@@ -83,9 +83,9 @@ Explicit dependencies between workstreams are left out of the early milestones.
 
 ### Names
 
-- Names come from the records through your [templates](workstream-templates.md), including in other tools' views. There, a helper's name carries a helper mark, since the tool may not nest it under its lead.
+- Names come from the records through your [templates](workstream-templates.md), including in other tools' views. There, a helper's name carries the [helper glyph](workstream-templates.md#entry-kind), since the tool may not nest it under its lead.
 - Fovea keeps agent and herdr names in step where it can **[D4]** and marks mismatches.
-- Each entry also has a longer one-line [summary](workstream-templates.md#summary), written by an agent and open to your override.
+- Each entry also has a longer one-line [summary](workstream-templates.md#summary), taken from a suitable ticket title or written by an agent, and open to your override.
 - A **slug rename** command changes the displayed name. The branch and folder keep theirs. A plain slug such as "outside workflow research" is what makes an entry recognizable.
 
 ## Urgency and status
