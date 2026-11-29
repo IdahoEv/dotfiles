@@ -77,7 +77,7 @@ merge:
 - `required: true` with `enabled: false` is an error. To waive a check, set `required: false`.
 - `fovea merge` refuses while a required review isn't `accepted` or a required condition fails or is unknown.
 - A PR is ready to merge when it is open, every enabled review is `accepted`, so is every record entry not covered by a disabled review, and every required condition passes. Only required checks block `fovea merge`.
-- A check required by the base branch's repo file stays required if the worktree's copy removes or changes it. The whole entry comes from the base copy, and replaces any worktree repo entry with the same `source` and `reviewer`. P and W can still waive it.
+- A check required by the base branch's repo file stays required if the worktree's copy removes or changes it. The whole `reviews.<name>` or `merge.conditions.<name>` entry comes from the base copy. A base review also replaces any worktree repo review with the same `source` and `reviewer`. P and W can still waive either kind.
 - **Waiver:** at your instruction, the agent writes `required: false` into the workstream's settings. Nothing else is recorded.
 - Agents need your approval of the exact change before changing a check in any layer or prompt. A repo file that weakens a user-level check produces a notice.
 
