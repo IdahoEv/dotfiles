@@ -17,7 +17,7 @@ The library is meant to grow. Whether an agent can supply an item is [declared b
 | Tree | Dirty, ahead, behind; changed and untracked file counts |
 | Model | Model; effort; context tokens, percent and progress bar |
 | Limits and cost | 5-hour and 7-day quota use; cost; memory use; running subagents; background tasks |
-| Activity | Current action; last output text; turn count; permission or plan mode; sandbox state |
+| Activity | [Status](#status); current action; last output text; turn count; permission or plan mode; sandbox state |
 | Time | Last output clock time; time since your last prompt; time waiting on you; time idle; current turn length; workstream age and launch time |
 | Attention | Needs-you flag; request; cause; effort estimate; what it holds up |
 | Data quality | Age; stale, estimated, partial or unavailable |
@@ -49,6 +49,18 @@ Says what a line stands for. Tags often imply it, but a template can state it, i
 | Worktree with no record | `○` | `o` | `worktree` |
 
 `{kind.helper}` shows the glyph for helpers only, and is hidden otherwise.
+
+### Status
+
+`{status}` says what a session is doing. A workstream shows its lead's.
+
+| Value | Source |
+| --- | --- |
+| `working`, `waiting`, `idle` | Live herdr status or the record's [activity](workstream-schema.md#provisional-session-objects) (**provisional**). When they disagree, [current herdr status wins](workstream-ui.md#urgency-and-status) |
+| `ended` | The session record's [state](workstream-lifecycle.md#states) |
+| `unknown` | Current status can't be told, including when the last report is [only history](workstream-ui.md#stale-and-remote-information). Never shown as `idle` |
+
+How herdr's [reported states](herdr-cross-host.md#what-herdr-already-tracks) map to these values is not yet designed, and signals [differ by agent](workstream-ui.md#unresolved-dependencies) **[D2]**.
 
 ### Several sessions in one workstream
 
