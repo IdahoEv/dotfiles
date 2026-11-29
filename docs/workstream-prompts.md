@@ -248,7 +248,7 @@ The style section (reply style, self-contained asks, code style, the document-st
 These ship on, and each can be turned off:
 
 - **Stops:** plan, then go; the user merges; stuck means stop. Security-sensitive projects may want more stops, and others fewer.
-- **Safety rules:** never weaken tests, independent review, no force-push, honest reporting.
+- **Safety rules:** never weaken tests, independent review, no force-push or default-branch push †, honest reporting.
 - **AI disclosure:** recommended, and worded for any agent, not only Claude. The owner treats it as mandatory in their own settings.
 
 ### What a user must be able to do
