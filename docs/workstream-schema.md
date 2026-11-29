@@ -85,6 +85,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
   "activity": { "value": "waiting", "updated_at": "2026-11-27T20:40:02Z" },
   "attention": [
     {
+      "wait_id": "w-81d3f0a2",
       "cause": "question",
       "request": "Approve the field list?",
       "since": "2026-11-27T20:40:02Z",
@@ -112,7 +113,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | `stage_updated_at` | time | yes | Each `stage` write, including the same value | Displays, triage | How long in this stage; newer than a merge? | Not recoverable later |
 | `reviews` | list of [reviews](#reviews); may be empty | yes | Kickoff and review commands | Displays, ready-to-merge check, triage | Progress of each reviewer | Local reviews leave no GitHub trace; bot rounds aren't marked reliably |
 | `attention` | list of [attention entries](#attention) | no | Workflow commands | Displays, triage | Failures that outlive a session | A failed command leaves nothing to query |
-| `type` | string | no | Create | The `{type}` naming token | Branch and name formats | Your choice |
+| `type` | string | no | Create (may default from the tracker), edit command; a change doesn't rename a branch | The `{type}` naming token, displays, telemetry | Names, panels, grouping reports | Your choice; tracker labels vary and some workstreams have no ticket |
 | `group` | string | no | Create, edit command | Lists | Related workstreams, including across repos | Nothing else connects them |
 | `settings` | [setting overrides](#setting-overrides) | no | Edit command, creation flags | Settings lookup | Settings for this workstream only | They exist nowhere else |
 
@@ -203,6 +204,7 @@ Both records use the same entry.
 
 | Field | Type | Req | Needed for | Why stored |
 | --- | --- | --- | --- | --- |
+| `wait_id` | string, random | yes | Matching a wait's [telemetry](fovea/telemetry-design.md#event-catalog) open and close | Entries can be open in parallel, and the closer must name the right one |
 | `cause` | `permission`, `question`, `plan-approval`, `design-gate`, `auth`, `reviewer-failed`, `review-stalled`, `no-pr` (open set) | yes | Sorting the queue | Only the writer knows |
 | `request` | string | yes | What is being asked | Only the writer knows |
 | `since` | time | yes | How long it has waited | The moment isn't recorded elsewhere |
