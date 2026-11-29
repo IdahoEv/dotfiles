@@ -101,7 +101,7 @@ In milestone 1, `[!]` entries sort by these groups, then oldest first:
 | 3 | Ready to merge |
 | 4 | Quota warnings, so they don't bury the rest |
 
-Below them come working, idle, and ended or unknown entries, then the [stale section](#stale-and-remote-information). **Unknown is never shown as idle.** When herdr and a record disagree about live activity, current herdr status wins; an uncleared alert still shows.
+Below them come waiting, working, idle, and ended or unknown entries, then the [stale section](#stale-and-remote-information). **Unknown is never shown as idle.** When herdr and a record disagree about live activity, current herdr status wins; an uncleared alert still shows.
 
 **This order is a starting point. Fovea intends to improve on it, eventually with ML or agentic prioritization.** The ordering belongs to the list, so a better one reaches every Fovea view without changing the views. Neither method is designed here.
 
