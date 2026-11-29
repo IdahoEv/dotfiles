@@ -4,7 +4,7 @@ A **session** is one agent session. Every session you run or want to monitor get
 
 A **workstream** is one unit of agent-implemented work toward a change that lands on the base branch, with or without a PR. It keeps one identity from the commitment to change code until it is finished or dropped, and it owns its name. Its ticket, branch, worktree, sessions, host and PRs can change.
 
-This is the target model, not a description of the current code. Where an older doc or ticket disagrees, this one wins. [Record lifecycles](workstream-lifecycle.md) defines how both records are created, ended and destroyed, and [record schemas](workstream-schema.md) defines their v0 fields.
+This is the target model, not a description of the current code. Where an older doc or ticket disagrees, this one wins. [Record lifecycles](workstream-lifecycle.md) defines how both records are created, ended and destroyed, [record schemas](workstream-schema.md) defines their v0 fields, and the [UI design](workstream-ui.md) defines what you see and do.
 
 ## Identity and lifetime
 
@@ -87,12 +87,12 @@ A change is **expected** only when it fits the next step on the happy path and l
 
 - One slug supplies the branch, worktree, session and PR names through per-surface formats. An optional fuller title defaults to the slug.
 - A ticket's own slug is used if it has one. Otherwise one is drafted at kickoff, close to the ticket title, or from the talk's goal when there is no ticket. A chain normally gets a new slug.
-- Renaming is expected only soon after creation. After publishing, the session name, statusline and PR title follow a rename. The branch and worktree keep the old name, and the tool says so. A forced change of those is done by hand until a real case needs more.
+- A slug rename command changes the displayed names, and is needed while agents' drafted slugs are often unclear. After publishing, the session name, statusline and PR title follow it. The branch and worktree keep the old name, and the tool says so. A forced change of those is done by hand until a real case needs more.
 
 ## Switching agents and hosts
 
 - The user switches agents with one command. The switch must work when the old agent cannot respond.
-- The new agent gets the workstream record, ticket, code and old transcript. There are no progress notes or generated summaries for now. The transcript's location is therefore recorded when a session starts, and the old session record is kept until the handoff no longer needs it.
+- On takeover the new agent gets the workstream record, ticket, code and old transcript, with no progress notes. A later [`/handoff`](workstream-ui.md#switch-the-lead-agent), run while the old agent can still respond, also writes a summary. The transcript's location is therefore recorded when a session starts, and the old session record is kept until the handoff no longer needs it.
 - Moving a workstream between hosts must stay possible. It will be built later.
 - Seeing work across hosts is fairly urgent. Before building an aggregator, find out how far herdr or a similar tool gets, possibly with session names that show a few workstream attributes as emoji.
 
@@ -106,7 +106,7 @@ A change is **expected** only when it fits the next step on the happy path and l
 
 | Case | What happens | Not yet decided |
 | --- | --- | --- |
-| A design is rejected | The workstream is dropped and logged as dropped. The user chooses what happens to the old branch, PR and worktree. A replacement gets a new ID and usually a new ticket. | Whether to link the two. |
+| A design is rejected | The workstream is [dropped](workstream-ui.md#drop) and logged as dropped. One confirmation covers the old PR, branches and worktree. A replacement gets a new ID and usually a new ticket. | Whether to link the two. |
 | A design fails during review | The user and agent go back to planning, then implementation. Reviews that no longer apply are run again. | Whether that happens automatically or on request. |
 | Fixes are left unpushed after a merge | The workstream is still open. A second PR is added, on the same branch or a new one, then reviewed and merged. | |
 | A trivial ticket | The user asks for one local review round and nothing more. A required step needs an explicit waiver. | |
@@ -117,12 +117,12 @@ A change is **expected** only when it fits the next step on the happy path and l
 
 ## Open
 
-- A format for any status report. No reader of a snapshot has been settled.
+- The data format of the [Triage List](workstream-ui.md#the-triage-list), a primary product that views read, and the format of any other status report.
 - Whether to track the status of steps other than reviews.
 - Session storage: whether herdr already covers it, and whether sandboxed agents can write to the folder. Age alone does not show that a session is dead.
 - The unverified agent signals in [record lifecycles](workstream-lifecycle.md#triggers-by-agent).
 - Where workstreams live: the worktree is the current decision. A per-host folder remains an option now that sessions need one.
-- Collecting records from other hosts. [herdr-cross-host.md](herdr-cross-host.md) reports what herdr supports and recommends an approach, which is not yet decided here.
-- Attention: a stored level with a reason, or urgency computed from the stored details.
+- Collecting records from other hosts. The [UI design](workstream-ui.md#layers) uses a collector feeding a herdr panel, as [herdr-cross-host.md](herdr-cross-host.md) recommends; its [unresolved dependencies](workstream-ui.md#unresolved-dependencies) remain open.
+- Prioritization: the [first order](workstream-ui.md#urgency-and-status) is by type, then age. How to improve it, eventually with ML or agentic ranking.
 - The rest of the settings layer design in [workstream-config.md](workstream-config.md), which is still to be reviewed.
 - Changing existing tickets and open PRs to fit this model; [their effects](workstream-schema.md#effect-on-related-work) are listed.

@@ -28,16 +28,19 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | `tool` | `claude`, `codex`, `opencode`, `agy`; open set | yes | Start hook | Takeover, running check, displays | Choosing how to resume and check | Only the hook knows reliably |
 | `native_id` | string | yes | Start hook | Resume, transcript lookup | Resuming; matching later events | The agent's own key |
 | `state` | `open`, `ended` | yes | Hooks, takeover | Lead check, lists | Knowing an end was seen | End events aren't kept anywhere else |
-| `end_reason` | `exit`, `clear`, `replaced`, `removed` | when `ended` | Same | Resume, displays | Explaining why it ended | Not recoverable later |
+| `end_reason` | `exit` (you exited it), `clear`, `replaced`, `removed`, `unknown` (any other or unrecognized end) | when `ended` | Same | Resume, displays | Explaining why it ended | Not recoverable later |
+| `started_at` | time | yes | Start hook | Displays, triage | Session age | Not recoverable later |
 | `updated_at` | time | yes | Every write | Lists, triage | Showing how old the information is | File times change on copy |
 | `repo` | string, `owner/name` or directory name | no | Start hook | Lists, final log | Grouping by project | The folder may be gone by the final log |
 | `cwd` | absolute path | no | Start hook | Lead check, resume | Finding the sessions in a worktree | Agents don't all report it afterward |
-| `workstream_id` | string | no | Start hook, promotion, takeover; removed, with `role`, by talk, governor, finish or drop | Everything that joins the two records | The link | A directory can be shared by unlinked sessions |
+| `workstream_id` | string | no | Start hook (declared or carried over), promotion, takeover; removed, with `role`, by talk, governor, finish or drop | Everything that joins the two records | The link | A directory can be shared by unlinked sessions |
 | `role` | `lead`, `helper` | when linked | Takeover, lead check, promotion, start hook (`helper`, a declared role, or carried over by `/clear`) | Lead check, displays | Knowing who moves the work forward | Intent can't be observed |
-| `purpose` | `talk`, `governor`, `project-review`, `iterate`, `implement`; open set | no | Launcher, command, agent, your request, or the start hook carrying it over `/clear` | Displays, auto-link | Telling sessions apart | Intent can't be observed |
+| `purpose` | `talk`, `governor`, `project-review`, `iterate`, `implement`; open set | no | Launcher, command, agent, your request, or the start hook carrying it over `/clear` | Displays | Telling sessions apart | Intent can't be observed |
 | `purpose_source` | `user`, `launcher`, `agent` | with `purpose` | Same | Purpose updates | A guess never overrides you or changes a link | Not recoverable later |
 | `goal` | string | no; unlinked and helpers only | Launcher, agent, or your request | Displays, triage | Saying what the session is for | A transcript summary is costly and unreliable |
 | `goal_source` | `user`, `launcher`, `agent` | with `goal` | Same | Goal updates | A guess never overrides you | Not recoverable later |
+| `summary` | string, one line | no; unlinked and helpers only | Agent, or your command | Displays, triage | A [fuller description](workstream-templates.md#summary) than the goal | Writing it needs the agent |
+| `summary_source` | `user`, `agent` | with `summary` | Same | Summary updates | An agent never overwrites your text | Not recoverable later |
 | `previous_id` | session `id` | no | Start hook after `/clear` | Takeover, transcript lookup | Reaching earlier context | The agent doesn't keep the chain for us |
 | `transcript_path` | absolute path | no | Start hook | Takeover, final log | Handoff and later analysis | Layouts differ and change per agent |
 | `process` | `{pid, started_at}` | no, **provisional** | Start hook | Running check | Telling this process from a reused PID | The process can't be found from the session ID on every agent |
@@ -69,6 +72,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
   "tool": "claude",
   "native_id": "3f2a9c10-7b1e-4d55-9a0f-1c2e8d7b6a41",
   "state": "open",
+  "started_at": "2026-11-27T19:02:11Z",
   "updated_at": "2026-11-27T20:40:02Z",
   "repo": "IdahoEv/dotfiles",
   "cwd": "/home/me/dotfiles/Is274-record-lifecycles",
@@ -96,8 +100,11 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | --- | --- | --- | --- | --- | --- | --- |
 | `schema_version` | integer | yes | Every write | Every reader | Reading older records | The format can't be guessed safely |
 | `id` | string, `ws-` + 12 random hex digits | yes, never changes | Create | Session link, list, telemetry | Identity across renames and ticket changes | Slug, tickets and branch can all change |
+| `created_at` | time | no; absent when unknown, as in converted records | Create | Displays, triage | Spotting old, forgotten work | Not recoverable later |
 | `slug` | lowercase words | yes | Create, rename | Naming, displays | [Names](workstream-concept.md#names) | A drafted slug can't be reproduced |
 | `title` | string | no; defaults to the slug | Create, edit command; an agent, without asking, when the goal is clearer than the slug | PR title, displays | The workstream's goal in full | You or the agent state it; a slug is too short to hold it |
+| `summary` | string, one line | no | Kickoff from a [suitable ticket title](workstream-templates.md#summary), agent, or your command | Displays, triage | A [fuller description](workstream-templates.md#summary) than the slug. A lead shows it | It may need an agent to write it |
+| `summary_source` | `user`, `ticket`, `agent` | with `summary` | Same | Summary updates | Nothing automatic overwrites your text | Not recoverable later |
 | `tickets` | list of [tickets](#tickets); may be empty | yes | Kickoff, edit command | Naming, PR, telemetry | Linking and chaining work | Branch names don't reliably hold them |
 | `branch` | string | yes | Create, commands that switch branches | Commands, surprise check | Noticing an unexpected branch | git shows the current branch, not the expected one |
 | `prs` | list of [PRs](#prs); may be empty | yes | PR commands and sync | Commands, displays, lists | Several PRs over one workstream | History, offline display and surprise checks |
@@ -116,6 +123,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | `provider` | `github`, `shortcut`; open set | yes | Key and commands; a chain may mix providers | A bare number doesn't say which tracker |
 | `id` | string | yes | Identifying the ticket | Not reliably in the branch name |
 | `url` | string | no | Links, where the provider's URL can't be built | Not every provider's URL can be built |
+| `title` | string | no | The [ticket title](workstream-templates.md#attributes) attribute; `NA` when absent. A saved copy: what refreshes it is not yet designed | Saves a lookup in offline displays |
 
 ### PRs
 
@@ -123,6 +131,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | --- | --- | --- | --- | --- |
 | `number` | integer | yes | Identifying the PR | A branch can have had several PRs |
 | `url` | string | no | Links without a GitHub call | Saves a lookup in offline displays |
+| `title` | string | no | Showing the PR's name | Saves a lookup in offline displays |
 | `state` | `open`, `merged`, `closed` | yes | Display; GitHub stays authoritative | Offline display; noticing an unexpected change |
 | `merged_at` | GitHub's merge time. For a PR imported from an older record, the time the record first marks it merged | when `merged` | Telling a fresh merge from later work | Compared offline with stage and review times |
 | `head` | commit SHA | no | The sync check | The sync check runs without a network call |
@@ -143,7 +152,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 - **A review starting moves `stage` to `review`.** Listing planned reviews doesn't. It stays there after all are accepted.
 - Setting `stage` to `plan` or `wip` returns every entry to `planned` and keeps its `round`. One reviewer can also be reset alone.
 - A reviewer that is no longer planned is removed.
-- After a merge, an `accepted` entry whose `updated_at` is not later than the latest `merged_at` counts as `planned`, in displays and the ready-to-merge check. The record isn't rewritten, and `round` is kept. If the record finds an imported PR's merge late, approvals between the merge and its discovery also count as `planned`, and `MERGED` can show over that work until the next stage or review write.
+- After a merge, an `accepted` entry whose `updated_at` is not later than the latest `merged_at` counts as `planned`, in displays and the ready-to-merge check. The record isn't rewritten, and `round` is kept. If the record finds an imported PR's merge late, approvals between the merge and its discovery also count as `planned`, and `DONE` can show over that work until the next stage or review write.
 - Old age alone never marks a review failed.
 - This is step tracking for reviews only. It enforces nothing; [general step tracking](workstream-concept.md#unproven-tracking-step-status) remains unproven.
 - **Gap:** no command records rounds per GitHub bot today.
@@ -166,7 +175,10 @@ Which keys declare required checks is not yet defined, and the record can't prov
 {
   "schema_version": 0,
   "id": "ws-9c41e07a52bd",
+  "created_at": "2026-11-27T18:55:00Z",
   "slug": "record lifecycles and schemas",
+  "summary": "Define when session and workstream records are created and destroyed, and their v0 fields",
+  "summary_source": "agent",
   "tickets": [
     { "provider": "github", "id": "274" },
     { "provider": "github", "id": "275" }
@@ -191,19 +203,23 @@ Both records use the same entry.
 
 | Field | Type | Req | Needed for | Why stored |
 | --- | --- | --- | --- | --- |
-| `cause` | `question`, `plan-approval`, `design-gate`, `auth`, `reviewer-failed`, `review-stalled`, `no-pr` (open set) | yes | Sorting the queue | Only the writer knows |
+| `cause` | `permission`, `question`, `plan-approval`, `design-gate`, `auth`, `reviewer-failed`, `review-stalled`, `no-pr` (open set) | yes | Sorting the queue | Only the writer knows |
 | `request` | string | yes | What is being asked | Only the writer knows |
 | `since` | time | yes | How long it has waited | The moment isn't recorded elsewhere |
 | `holds_up` | string | no | Priority | Only the asker knows |
 | `effort` | string, the asking agent's estimate | no | Triage | Only the asker can estimate it |
 | `subject` | a review, `{source, reviewer}` with `reviewer` as in that review, or a PR, `{pr}` by number; workstream entries only | no | Clearing only what changed | The cause doesn't say which review or PR |
+| `cleared_at` | time | when cleared | Keeping the question after its flag is gone | Not recoverable later |
 
 | Entry on | Holds | Cleared when |
 | --- | --- | --- |
 | Session | Its own questions and approvals | You reply to that session. A reply to another session leaves it |
 | Workstream | Command failures, such as a stalled review or failed sign-in | Its subject changes or is removed, the failed command later succeeds, or `stage` takes a new value, which clears them all. With no subject, only the last two apply. The entry survives the session |
 
-- "Ready to merge" is not an entry. It is worked out when there is at least one review, all are accepted, and a PR is open.
+- **Clearing** sets `cleared_at`. A cleared entry doesn't count toward `!` or needing you, and the record keeps it.
+- A session's entries also clear when you exit it, run `/clear` or remove it, when another session replaces it as lead (entries made before the switch only), or when you run clear alert. They stay when it stops unexpectedly or Fovea can't tell how it ended.
+- Clear alert also works on workstream entries.
+- "Ready to merge" is not an entry. It is worked out from the [conditions your settings require](workstream-ui.md#merge-readiness). Clear alert doesn't apply to it.
 - **Unverified:** detecting a reply on each agent. A reply to a question dialog may fire no prompt hook, so the agent clears the entry.
 - Whether herdr supplies any of these fields is **provisional**.
 
@@ -213,12 +229,12 @@ These rules reproduce the [current tags](2026-11-19-workstream-tag-states.md). N
 
 | Shown | Generated when |
 | --- | --- |
-| `!` | The workstream or the displayed session has an attention entry, or the workstream is ready to merge. A workstream view includes its linked sessions |
+| `!` | The workstream or the displayed session has an uncleared attention entry, the workstream is ready to merge, or the session's agent is near a [quota limit](workstream-ui.md#urgency-and-status) you set. A workstream view includes its linked sessions |
 | `PLAN`, `WIP` | `stage` is `plan` or `wip`, even with planned reviews |
 | Review group, such as `L2✓ G2` | `stage` is `review`. One tag per `source`: highest `round`; `✓` if all accepted, `-` if all planned, otherwise in progress |
-| `MERGED` | No PR is open, the latest is merged, and neither `stage` nor any review changed after `merged_at`. It replaces `PLAN`, `WIP` and the review group |
+| `DONE`, gray where possible | Awaiting cleanup: no PR is open, the latest is merged, and neither `stage` nor any review changed after `merged_at`. It replaces `PLAN`, `WIP` and the review group, and today's `MERGED` |
 | `PR` | A PR is open |
-| `DONE` | Written by finish on the session's name as the records are destroyed |
+| `DONE` at finish | Also written by finish on a surviving session's name as the records are destroyed |
 | `TALK`, `ITERATE` | The displayed session's `purpose` is `talk` or `iterate` |
 
 Compact tags group reviewers; wider displays can show each one.
@@ -285,13 +301,14 @@ Every reader must handle v0 before any command writes it. That includes code out
 | `reviews.local_running`, `reviews.remote_running` | Moved | `status: running` on that entry, made if missing; sets `stage: review` |
 | `claude_sessions`, `codex_sessions` | Dropped | No session records are made from them |
 
-- `branch` comes from the worktree. `stage_updated_at` and each review's `updated_at` use the conversion time. An imported PR's `merged_at` uses the conversion time if the PR is already marked merged, or the time a later command first marks it merged. A record with no stage or review tag gets `wip`. Old tags can't show whether a review or other work came after a merge, so imported approvals count as [planned](#reviews) once the imported PR is marked merged. Until the next stage or review write, `MERGED` can show over later work. A stage or review write that triggers conversion counts as later than `merged_at` if the conversion marks the PR merged.
+- A converted record gets no `created_at`; its age shows as `NA`.
+- `branch` comes from the worktree. `stage_updated_at` and each review's `updated_at` use the conversion time. An imported PR's `merged_at` uses the conversion time if the PR is already marked merged, or the time a later command first marks it merged. A record with no stage or review tag gets `wip`. Old tags can't show whether a review or other work came after a merge, so imported approvals count as [planned](#reviews) once the imported PR is marked merged. Until the next stage or review write, `DONE` can show over later work. A stage or review write that triggers conversion counts as later than `merged_at` if the conversion marks the PR merged.
 - Older `<git-dir>/chain` files convert the same way, as ticket lists.
-- A converted workstream has no lead record, so the [lead check](workstream-lifecycle.md#lead-check-and-takeover) asks. Codex launch can no longer reuse a thread from `codex_sessions`, for converted or new workstreams.
+- A converted workstream has no lead record. A session gets the role only when [asked](workstream-lifecycle.md#lead-check-and-takeover). Codex launch can no longer reuse a thread from `codex_sessions`, for converted or new workstreams.
 
 ## Left out
 
-`model`, `effort`, session start time, `host` and base branch: no use for them in a record is established. Also out: a snapshot format and general step status.
+`model`, `effort`, context, quota and cost change often, so displays take them from [latest readings](workstream-templates.md#where-values-come-from) kept apart from the records. `host` and base branch: no use for them in a record is established. Also out: the data format of the [Triage List](workstream-ui.md#the-triage-list), any other snapshot format, and general step status.
 
 ## Effect on related work
 
@@ -299,7 +316,7 @@ None of these is edited here.
 
 | Item | Effect |
 | --- | --- |
-| [#270](https://github.com/IdahoEv/dotfiles/issues/270) sessions list | Its `sessions[]` list is replaced by session records and a one-way link. `log_path` becomes `transcript_path`. `model`, `effort`, `host`, `started_at`, `ended_at` and `context_dir` are dropped; an end is recorded without its time. Unmet as written: `sessions[]` and the version bump (AC 1), the model, effort and host flags (AC 2), recording at launch (AC 3), last-seen values (AC 4), the snapshot lookup (AC 5) and the tests that depend on that shape (AC 6). Per-agent hook gaps still apply. |
+| [#270](https://github.com/IdahoEv/dotfiles/issues/270) sessions list | Its `sessions[]` list is replaced by session records and a one-way link. `log_path` becomes `transcript_path`. `started_at` is kept. `model`, `effort`, `host`, `ended_at` and `context_dir` are dropped; an end is recorded without its time. Unmet as written: `sessions[]` and the version bump (AC 1), the model, effort and host flags (AC 2), recording at launch (AC 3), last-seen values (AC 4), the snapshot lookup (AC 5) and the tests that depend on that shape (AC 6). Per-agent hook gaps still apply. |
 | [#164](https://github.com/IdahoEv/dotfiles/issues/164) talk and iteration | Conflicts: a talk has no workstream until promoted; there is one kind and no key aliases; takeover replaces its resume script. A rename keeps the old branch and worktree names instead of moving them. Its prune sweep isn't part of these lifecycles. |
 | [#255](https://github.com/IdahoEv/dotfiles/pull/255) tag states (merged) | Tags become output. Review counts and tag strings merge into per-reviewer entries. Stored stages are `plan`, `wip`, `review`. `[L- G-]` no longer shows before a review starts. Workstream failures and the ready-to-merge `!` survive a prompt. A review or PR change clears only the failures about it. Session names stop being parsed for state. |
 | [PR #262](https://github.com/IdahoEv/dotfiles/pull/262) layered settings | Its JSON files and `.workstreams/` folder differ from [workstream-config.md](workstream-config.md), which it marks superseded; expect an edit conflict. Nested `settings` works with either. It preserves key aliases, which v0 drops. |
