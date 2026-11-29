@@ -1,6 +1,6 @@
 # Moving from dotfiles telemetry to Fovea
 
-**The old log is never changed.** The dotfiles reports keep reading it. An optional one-time importer, which lives in dotfiles, converts a copy into [Fovea's format](fovea/telemetry-design.md#imported-data); Fovea never reads the old format. The importer is not built.
+**The old log is never changed.** The dotfiles reports keep reading it. An optional one-time importer, a dotfiles script, could convert a copy into [Fovea events](fovea/telemetry-design.md#event-catalog). Fovea has no import support and never reads the old format. The importer is not built and may never be.
 
 [Current behavior](workflow-telemetry.md) describes the existing events (`v: 1`).
 
@@ -20,14 +20,14 @@
 | `run_id` `owner/repo#N` | `tickets: [{github, N}]`, `repo` | A chain's other tickets come from `ticket.start chain` |
 | `run_id` `sc-N` | `tickets: [{shortcut, N}]` | One story can span repos |
 | (none) | `workstream_id` | Inferred: `ws-` + 12 hex digits of a hash of pool, `run_id` and `repo`, so each repo gets its own. Work that reused a ticket after being abandoned can't be separated |
-| `session_id` | `<tool>-<native_id>` | The log doesn't name the agent, and Codex hooks can write to it too. `claude` or `codex` only when that agent's transcript or session log has the ID; otherwise `unknown-<id>` |
+| `session_id` | `<tool>-<native_id>` | The log doesn't name the agent, and Codex hooks can write to it too. `claude` or `codex` only when that agent's transcript or session log has the ID; otherwise `unknown-<id>`. `tool` is set only when known |
 | empty `session_id` | absent | Many script events have none |
 | (none) | `event_id` | Hash of the source's host ID, the new event's `type`, the raw line and its occurrence number among identical lines |
 | (none) | `host_id`, `pool` | Those of the host that wrote the log. Run the import there |
 | (none) | `seq`, `logged_at` | Assigned by that host's Fovea writer, so imports never collide with its pull cursor; `time` keeps the old `ts` |
 | `job_id` | dropped | No Fovea use |
 
-Every imported event has `imported.source: "dotfiles-v1"` and `quality: inferred` wherever a value was derived. A required field with no source below stays absent ([imports may omit it](fovea/telemetry-design.md#imported-data)). For `command.completed`, `outcome` `fail` becomes `failed`; `ok`, `stopped` and `handoff` carry over.
+**Imported events must be ordinary, valid Fovea events.** `producer` names the importer, and derived values get `quality: inferred`. An event missing a required field is skipped and counted, never filled with a guess, so the mappings below apply only where the old data is enough. Expect many skips. For `command.completed`, `outcome` `fail` becomes `failed`; `ok`, `stopped` and `handoff` carry over.
 
 ## Events
 
@@ -35,10 +35,10 @@ Every imported event has `imported.source: "dotfiles-v1"` and `quality: inferred
 | --- | --- | --- |
 | `ticket.start` | `command.completed` (`kickoff`); first success also infers `workstream.created` | No title, labels or ticket type; `provider` and `chain` carry over |
 | `session.launch` | `command.completed` (`session-launch`) | |
-| `session.start` | `session.started` | `source` becomes `entry`; `interface` is unknown, imported as a gap |
+| `session.start` | `session.started` | `source` becomes `entry`. `interface` is required and the old log lacks it, so these are skipped |
 | `session.end` | `session.ended` | `clear` stays; any other reason becomes `exit`, inferred |
 | `session.fail` | `turn.ended` (`failed`) | `error` becomes `error_type` |
-| `subagent.stop` | `span.completed` (`subagent`) | End only, so no duration |
+| `subagent.stop` | `span.completed` (`subagent`) | End only, with no `outcome`, so skipped |
 | `phase` `PLAN`, `WIP`, `REVIEW` | `workstream.stage` | |
 | `phase` `REVIEWED` | `workstream.stage` (`review`) | Not proof that any single review was accepted |
 | `phase` `MERGED` | `pr.state` (`merged`), when paired | Inferred. `number` comes from the latest earlier successful `pr.open` with the same `run_id`, `repo` and `branch`; without one, no event |
@@ -48,8 +48,8 @@ Every imported event has `imported.source: "dotfiles-v1"` and `quality: inferred
 | `review.launch` | `review.launch` | See [launch tokens](#launch-tokens) |
 | `review.finding` | `review.finding` | See [findings](#findings) |
 | `pr.open` | `command.completed` (`open-pr`); on success also `pr.state` (`open`) | |
-| `pr.watch` | `command.completed` (`review-watch`) | The old outcome becomes `reason`; `outcome` is absent |
-| `finalize.check` | `command.completed` (`finalize-check`); `ready` with a `pr_number` also infers `pr.state` (`merged`) | `verdict` becomes `reason`; `outcome` is absent; `pr_number` becomes `number` |
+| `pr.watch` | `command.completed` (`review-watch`) | No `outcome`, so skipped |
+| `finalize.check` | `command.completed` (`finalize-check`); `ready` with a `pr_number` also infers `pr.state` (`merged`) | No `outcome`, so no `command.completed`. For the `pr.state`, `pr_number` becomes `number` |
 | `finalize.run` | `command.completed` (`finalize`) | `ok` also supports a `finished` outcome |
 
 ### Findings

@@ -23,7 +23,7 @@ This is a target design; none of it is built. It extends the [record lifecycles]
 | Adapters | The core names no agent, tracker, terminal tool or UI. Each plugs in through an adapter, including [herdr](https://github.com/IdahoEv/dotfiles/pull/277) and agentsview |
 | Priority | Your attention first, then tokens and agent response time ([Fovea's principles](https://github.com/IdahoEv/Fovea)) |
 
-Fovea's format starts clean. Older logs enter only [as imports](#imported-data).
+Fovea's format starts clean, with no import support for older logs.
 
 ## Questions telemetry must answer
 
@@ -33,7 +33,7 @@ Listed by priority. **Measured** comes from a clock or a provider's count. **Est
 | --- | --- | --- | --- |
 | 8 | Time waiting on you by cause, longest waits and what each asked | `attention.*` (cause, request), `pr.state`, `review.state`, `turn.*` | Measured where the wait is seen. Waiting to merge is derived. Permission and question waits vary by agent |
 | 12 | Time waiting on the agent or model, by trigger, activity and prompt label | `turn.*`, `span.completed` (kind, duration, model, effort), `prompt.labeled` | Activity detail varies. Time to first token needs Claude's beta tracing. Labels are reported |
-| 13 | Wall time per ticket and ticket type, split into agent, you and idle; which types sit abandoned | `workstream.*` (ticket types, labels, estimate, category), `turn.*`, `attention.*`, `away.declared` | Times measured; the split is estimated |
+| 13 | Wall time per ticket and ticket type, split into agent, you and idle; which types sit abandoned | `workstream.*` (ticket types, labels, estimate, `workstream_type`), `turn.*`, `attention.*`, `away.declared` | Times measured; the split is estimated |
 | 14 | Typing effort by ticket type | `turn.started` and `attention.closed` (input size and kind), `input.active_time` | Estimated. Active time is Claude only and includes reading |
 | 3 | One workstream's time per stage, split into agent working, waiting on you and idle | `workstream.stage`, plus the events for 13 | As 13 |
 | 15 | The same breakdowns for sessions without a workstream, by purpose | `session.started`, `session.updated`, `turn.*`, `attention.*`, `usage.snapshot` | As 12–14. A session with no purpose shows as unknown |
@@ -55,19 +55,19 @@ Listed by priority. **Measured** comes from a clock or a provider's count. **Est
 | `event_id` | yes | Random 128-bit ID, assigned once. Duplicates are found by it |
 | `type` | yes | Name from the [catalog](#event-catalog) |
 | `time` | yes | When it happened, UTC, milliseconds |
-| `logged_at` | yes | When it was written; differs for extracted or imported events |
+| `logged_at` | yes | When it was written; differs for extracted events |
 | `pool` | yes | The host's pool |
 | `host_id` | yes | Random, made once per installation. Not the hostname |
 | `seq` | yes | Position in this host's log, assigned by the writer under a lock. Gives pull cursors |
-| `producer`, `producer_version` | yes | Which command, hook, extractor, classifier or importer wrote it |
+| `producer`, `producer_version` | yes | Which command, hook, extractor or classifier wrote it |
 | `quality` | yes | `measured`, `estimated`, `reported` or `inferred` |
+| `tool` | when known | The agent tool the event came from or concerns, including script events with no session |
 | `session_id` | when about a session | `<tool>-<native_id>`, as in the session record |
 | `agent_id`, `agent_type` | for subagents | The subagent within that session |
 | `workstream_id` | when linked | `ws-` plus 12 hex digits; survives renames |
 | `repo` | when known | `owner/name` or directory name |
 | `tickets` | when linked | `{provider, id}` pairs |
 | `turn_id` | when within a turn | The agent's ID, or one the adapter assigns |
-| `imported` | when imported | `{source, original_id}` |
 
 - **One writer command appends every event.** It takes an exclusive lock, validates fields against the type's allowlist, and returns success or failure. It never truncates a transcript path.
 - **IDs and descriptions travel separately.** Every workstream event repeats `workstream_id`, `repo` and ticket IDs. Titles, labels and ticket types appear in `workstream.created`, `updated` and `closed`.
@@ -114,10 +114,10 @@ Listed by priority. **Measured** comes from a clock or a provider's count. **Est
 
 | Event | Purpose | Req | Producer and trigger | Use |
 | --- | --- | --- | --- | --- |
-| `workstream.created` | Identity and description | `origin` (`ticket`, `iterate`, `talk`, `request`), `slug`, `repo`, `branch`, `tickets` ([with descriptions](#ticket-type)); `title`?, `category`?, `group`?, `from_session_id`? | Kickoff, promotion, record command | 1, 10, 11, 13 |
-| `workstream.updated` | The description changed | The same description fields: all current values, except [`category`](#ticket-type) only when set | Record command | 11, 13 |
+| `workstream.created` | Identity and description | `origin` (`ticket`, `iterate`, `talk`, `request`), `slug`, `repo`, `branch`, `tickets` ([with descriptions](#ticket-type)); `title`?, `workstream_type`?, `group`?, `from_session_id`? | Kickoff, promotion, record command | 1, 10, 11, 13 |
+| `workstream.updated` | The description changed | The same description fields, all current values | Record command | 11, 13 |
 | `workstream.stage` | Stage written | `stage` (`plan`, `wip`, `review`) | Stage writes | 1, 3, 10, 11, 13 |
-| `workstream.closed` | Final summary | `outcome` (`finished`, `dropped`), `stage`, `repo`, `slug`, `tickets` with descriptions, `prs`; `title`?, `drop_reason`? | Finish or drop, before destroying the record | 1, 10, 11, 13 |
+| `workstream.closed` | Final summary | `outcome` (`finished`, `dropped`), `stage`, `repo`, `slug`, `tickets` with descriptions, `prs`; `title`?, [`workstream_type`](#ticket-type)?, `drop_reason`? | Finish or drop, before destroying the record | 1, 10, 11, 13 |
 | `review.state` | A review was planned, started a round, ended one, was accepted or removed | `source`, `change` (`planned`, `round_started`, `round_ended`, `accepted`, `reset`, `removed`, `summary`); except on `summary`, `status` (`planned`, `running`, `accepted`, `removed`) and `round`; `reviewer`?, `head_sha`?, `fixed`?, `dismissed`?, `deferred`?, `findings_count`? | Review commands | 6–9, 13 |
 | `review.launch` | A reviewer ran | `reviewer`, `round`, `model`; `effort`?, `agent_id`? or `reviewer_session_id`?, `config_ref`? | Review manager | 5–7 |
 | `review.finding` | One triaged finding | `finding_id`, `group_id`, `source`, `reviewer`, `severity`; `round`?, `verdict`?, `validity`?, `reason`?, `claim`?, `path`? (relative to the repo), `line`?, `head_sha`?, `external_id`? | Review triage; bot-comment adapter | 5–7 |
@@ -132,7 +132,7 @@ A `summary` carries cycle or batch totals; its counts are never added to round c
 
 | Event | Same fact when | Merge |
 | --- | --- | --- |
-| `span.completed` | Same `session_id`, `kind` and `source_ref` | Hook fields win; other producers fill blanks. Among live events without `source_ref`, only the one producer the adapter names for that agent and kind counts. Imported spans without `source_ref` all count |
+| `span.completed` | Same `session_id`, `kind` and `source_ref` | Hook fields win; other producers fill blanks. Among events without `source_ref`, only the one producer the adapter names for that agent and kind counts |
 | `review.finding` | Same `workstream_id` (else `session_id`), `source`, `reviewer` and `finding_id` | Latest wins. `finding_id` is unique to one finding in that scope. The bot adapter derives it from `external_id`, or without one from a hash of `head_sha`, `path`, `line` and `claim` |
 | `pr.state` | Same `repo`, `number` and `state`, with no other state between them in time | Earliest `time`; other fields from the latest |
 
@@ -181,14 +181,14 @@ Events store only timestamps, so you can change these rules and rerun old data. 
 | Agent working | A linked session has a turn running and no open wait. Spans break this down; the rest is `unattributed` |
 | Declared away | You would otherwise be waited on or idle, inside an `away.declared` period |
 | Busy elsewhere | Waiting on you, while you submitted a prompt or answered a wait in another session in the pool |
-| Unknown | Needed signals are missing, including when a session in use during the interval can't report your input or tell it from automation |
+| Unknown | Needed signals are missing, including when a session in use during the interval (one with any event in it) can't report your input or tell it from automation |
 | Away or abandoned | No input from you anywhere in the pool for longer than the threshold (default 30 minutes) |
 | Waiting on you | Any other time with a wait open, a PR ready to merge, or a finished turn awaiting your next prompt |
 
 - Only `actor: user` turns and waits cleared by your reply count as your activity.
 - **A pool can't see your activity in another pool,** so time on work looks like time away in personal data.
 - A wait with no close ends at the session's next sign of progress and is marked estimated.
-- Abandonment (13) reports the longest gaps per open or closed workstream, grouped by ticket type, category, estimate and project.
+- Abandonment (13) reports the longest gaps per open or closed workstream, grouped by ticket type, workstream type, estimate and project.
 
 ### Typing effort
 
@@ -210,7 +210,7 @@ All three can be compared per activity. **Quota share is an estimate:**
 
 ### Ticket type
 
-Each ticket in `workstream.created`, `updated` and `closed` copies the tracker's `type`, `labels` and `estimate` word for word through the tracker adapter, plus `provider`, `id` and `url`. The project is `repo`, and a chain is a list of more than one ticket. `category` is Fovea's own optional value from a configurable list (starting `feature`, `bug`, `design`, `research`, `chore`), set at kickoff or edited later. Only the `created` or `updated` event that sets it carries it, and the latest wins. The workstream record needs no new field, because nothing reads category during the work.
+Each ticket in `workstream.created`, `updated` and `closed` copies the tracker's `type`, `labels` and `estimate` word for word through the tracker adapter, plus `provider`, `id` and `url`. The project is `repo`, and a chain is a list of more than one ticket. `workstream_type` is the [record's `type`](../workstream-schema.md#workstream-record): one optional open string, also used in names and displays. The tracker adapter can fill it from the ticket's type or labels through a configurable mapping, and you can set or change it on any workstream. `created`, `updated` and `closed` carry its current value, and the latest wins.
 
 ### Prompt labels
 
@@ -305,29 +305,20 @@ Account labels must match across a pool's hosts so quota samples can be joined.
 | Attention `request`; `drop_reason` | 200 each |
 | Attention `effort` | 40 |
 | Workstream `title` | 120 |
-| Tracker labels and type, `category`, `estimate` | 100 each |
+| Tracker labels and type, `workstream_type`, `estimate` | 100 each |
 
 - Identifiers are also stored: slugs, branches, repo names, ticket URLs, repo-relative file paths, and command, skill, tool, model and subagent type names.
 - `command_fingerprint` is a hash keyed with a per-pool secret. It spots reruns without storing the command.
 - The writer drops fields not on a type's allowlist. Inputs that carry content, such as OpenTelemetry or transcripts, are filtered before anything is written.
 - **A cap can't stop an agent quoting code or a secret in a summary.** The writer doesn't scan free text for excluded content, so this is an open privacy risk. Prompts that produce these fields must forbid it, and logs stay private.
-
-## Imported data
-
-Fovea accepts events from outside importers and knows nothing about their source formats. An importer must:
-
-- write this schema, setting `imported` and a deterministic `event_id`, so reruns add nothing;
-- mark guessed values `quality: inferred`, including any workstream ID it makes;
-- leave unknown fields absent and record a `gap.recorded` rather than guessing zero. The writer lets imported events omit required fields beyond the [common ones](#common-fields) when the source lacks them.
-
-Reports can include or exclude imported data. The dotfiles importer is specified [outside this design](../workflow-telemetry-migration.md).
+- **Future:** a dedicated telemetry scrubber module is wanted. It isn't designed yet.
 
 ## Before implementation
 
 In priority order. Each can change an adapter or mark a signal unsupported.
 
 1. **Waits:** record what each agent emits on approve, deny, answer, interrupt, idle, crash and parallel prompts.
-2. **Your input:** check that automated prompts and pasted or dictated text can be told apart.
+2. **Your input:** check that automated prompts and pasted or dictated text can be told apart. Don't build idle reports until your prompts can be told from automated ones, at least in Claude Code.
 3. **Linux:** verify the hooks.
 4. **Usage trial:** compare our parsers, agentsview and [ccusage](https://github.com/ccusage/ccusage) on all four agents, including resume, fork, compaction, subagents and aborted turns. For agentsview, also check its usage-only mode keeps no content, totals survive deleted transcripts and upgrades, and its network traffic can be turned off.
 5. **Quota:** confirm the statusline runs in background sessions, and check the precision of percentages.

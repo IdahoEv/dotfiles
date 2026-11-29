@@ -106,7 +106,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | `stage_updated_at` | time | yes | Each `stage` write, including the same value | Displays, triage | How long in this stage; newer than a merge? | Not recoverable later |
 | `reviews` | list of [reviews](#reviews); may be empty | yes | Kickoff and review commands | Displays, ready-to-merge check, triage | Progress of each reviewer | Local reviews leave no GitHub trace; bot rounds aren't marked reliably |
 | `attention` | list of [attention entries](#attention) | no | Workflow commands | Displays, triage | Failures that outlive a session | A failed command leaves nothing to query |
-| `type` | string | no | Create | The `{type}` naming token | Branch and name formats | Your choice |
+| `type` | string | no | Create (may default from the tracker), edit command; a change doesn't rename a branch | The `{type}` naming token, displays, telemetry | Names, panels, grouping reports | Your choice; tracker labels vary and some workstreams have no ticket |
 | `group` | string | no | Create, edit command | Lists | Related workstreams, including across repos | Nothing else connects them |
 | `settings` | [setting overrides](#setting-overrides) | no | Edit command, creation flags | Settings lookup | Settings for this workstream only | They exist nowhere else |
 
