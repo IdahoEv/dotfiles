@@ -70,13 +70,14 @@ merge:
 ```
 
 - **No check is required by default.**
+- Defaults declare `reviews.local` and `reviews.github`, neither with a `reviewer`.
 - A `reviews` entry with a `reviewer` covers the record's review entry with the same `source` and `reviewer`. One without covers every other record entry of its `source`, including the unnamed one.
 - Two `reviews` entries with the same `source` and `reviewer`, or two for one `source` with no `reviewer`, are an error in the merged config.
-- A review is `accepted` when it covers at least one record entry and all it covers are `accepted`.
+- A review is `accepted` when it covers at least one record entry and all it covers are `accepted`. To use only named reviews for a source, set its review without a `reviewer` to `enabled: false`.
 - `required: true` with `enabled: false` is an error. To waive a check, set `required: false`.
 - `fovea merge` refuses while a required review isn't `accepted` or a required condition fails or is unknown.
-- A PR is ready to merge when it is open, every enabled review and every record review entry is `accepted`, and every required condition passes. Only required checks block `fovea merge`.
-- A check required by the base branch's repo file stays required if the worktree's copy removes or changes it. The whole entry comes from the base copy. P and W can still waive it.
+- A PR is ready to merge when it is open, every enabled review is `accepted`, so is every record entry not covered by a disabled review, and every required condition passes. Only required checks block `fovea merge`.
+- A check required by the base branch's repo file stays required if the worktree's copy removes or changes it. The whole entry comes from the base copy, and replaces any worktree repo entry with the same `source` and `reviewer`. P and W can still waive it.
 - **Waiver:** at your instruction, the agent writes `required: false` into the workstream's settings. Nothing else is recorded.
 - Agents need your approval of the exact change before changing a check in any layer or prompt. A repo file that weakens a user-level check produces a notice.
 
@@ -192,7 +193,7 @@ The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 
 ## Migration from current settings
 
-Fovea reads no dotfiles settings at runtime. You convert your files once. Dotfiles keeps reading its own until it is retired, so both sets exist during that time. This replaces the fallback layer in `workstream-config.md` and #280's `settings/legacy.py`.
+Fovea reads no dotfiles settings at runtime. You convert your files once. Dotfiles keeps reading its own until it is retired, so both sets exist during that time. This replaces the earlier design's fallback layer and #280's `settings/legacy.py`.
 
 | Today | Target |
 |---|---|
