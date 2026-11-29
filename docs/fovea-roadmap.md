@@ -12,7 +12,7 @@ This page records when things get built. The linked docs define what they are. *
 
 ## Milestone 1
 
-The [UI milestone](workstream-ui.md#milestones) is done when the list works under herdr, with each agent's gaps named in the view or its docs; M1 also includes the [commands](#commands) below. It starts by testing [D11, D5 and D1](workstream-ui.md#unresolved-dependencies): finding sessions, collecting across hosts and matching records to terminals.
+The [UI milestone](workstream-ui.md#milestones) is done when the list works under herdr, with each agent's gaps named in the view or its docs. M1 as a whole also requires the [basic commands](#commands) on Claude and OpenCode. M1 starts by testing [D11, D5 and D1](workstream-ui.md#unresolved-dependencies): finding sessions, collecting across hosts and matching records to terminals.
 
 ### Records and views
 

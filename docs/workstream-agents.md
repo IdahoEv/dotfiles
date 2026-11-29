@@ -29,6 +29,8 @@ These are file sizes divided by four. I didn't measure speed or how closely each
 | Session rules | `assets/prompts/session-rules.md` | Loaded by commands and launch prompts |
 | Kickoff, governor and project-review prompts | `assets/prompts/` | As in the [code layout](workstream-code-layout.md#repository-layout); [authoring rules are open](#open) |
 | Template | `assets/templates/` | As in the code layout; [authoring rules are open](#open) |
+| Default fragment | location [open](#open) | #288 [requires](workstream-prompts.md#what-a-user-must-be-able-to-do) each default's prose in a small named file apart from core prompts. A user replaces one with a same-named `prompts/` file |
+| Provider module | location [open](#open) | Holds [tracker- and bot-specific text](workstream-prompts.md#mixed-files). Settings such as `tracker.provider` name the provider |
 | Command list | `assets/data/commands.yaml` | The [command registry](workstream-prompts.md#fovea-needs-dotfiles-lacks): aliases, agents, needed features |
 | Hook | code in `src/fovea/`; registration in `assets/data/hooks.yaml` | The installer writes each agent's hook config |
 | Wrapper | not stored | Written by `src/fovea/install/` |
@@ -51,6 +53,7 @@ The wrapper paths are today's. Codex's [skill docs](https://learn.chatgpt.com/do
 
 - A wrapper fills in absolute paths, names its source file and its adapter, and passes arguments through. It translates nothing.
 - The installer never overwrites a clashing file. It reports the clash.
+- **Aliases:** `/talk` and `/implement` are in M1. The [`aliases` setting](workstream-config.md#providers-git-launch-and-naming) maps a name to a command, and [wrappers don't define aliases](workstream-prompts.md#aliases). How aliases are installed is [open](#open).
 - An edit to a linked or pointed-to file takes effect without reinstalling. A new file, or a changed wrapper, needs another install.
 - **Overrides:** a user's file with the same name replaces the whole Fovea file, and the installer links or points to the winner. Adding or removing one needs another install. Commands, agents and skills can be replaced from the user layer only, because they are installed once per machine; prompt files Fovea reads while running keep [every layer](workstream-config.md#layers). M1 has no `.append.md` and no per-prompt off switch.
 - **OpenCode review setup:** the installer adds `subagent_depth` and an agent allowed to delegate to OpenCode's config. Under the [settings-change rule](workstream-prompts.md#respecting-a-users-existing-setup), it shows the change, waits for your approval, and removes it on uninstall.
@@ -136,6 +139,7 @@ Every prompt is Markdown, with YAML frontmatter where the table asks for it. Nam
 
 - Shared prompts hold no personal text, no tracker- or bot-specific text, and no translations for other agents. Provider text goes in [provider modules](workstream-prompts.md#mixed-files).
 - Fixed, repeatable steps go in scripts.
+- The [`safety` and `workflow` settings](workstream-config.md#workflow-checks-and-review) shape prompts, and nothing enforces them. How they do so is [open](#open), as are the authoring rules for default fragments, provider modules, kickoff, governor and project-review prompts, and templates.
 - A subagent doesn't ask the user. It ends its report with the full question; the session that started it asks, then resumes it.
 - The line limits warn and never fail. Some current prompts are over them, such as `start.md` at 176 lines.
 
@@ -183,8 +187,8 @@ What the M1 commands use today. Each cell is marked **T** (seen on this machine,
 | List sessions | yes (S) | `codex agents` (T) | `opencode session list` (S) | none (S) |
 | Command closes its own session | background session only (S) | no (S) | no (S) | no (S) |
 | Plan-mode gate for a launched session | `--permission-mode plan`, the background default (S) | kickoff submitted in plan mode (S) | none; approval is asked as a question (S) | `agy --mode plan` (S) |
-| Add a directory (`/add-dir`) | `/add-dir` (S) | none mapped; the adapter asks you (S) | none mapped; the adapter asks you (S) | none; the adapter asks you (S) |
-| Leave a worktree (`ExitWorktree`, which `/governor` forbids itself) | `ExitWorktree` (S) | none mapped (S) | `session_move` (S) | none (S) |
+| Add a directory (`/add-dir`) | `/add-dir` (S) | none; the adapter asks you (S) | none; the adapter asks you (S) | none; the adapter asks you (S) |
+| Leave a worktree (`ExitWorktree`, which `/governor` forbids itself) | `ExitWorktree` (S) | none; the adapter keeps `/governor` in place (S) | `session_move` (S) | none (S) |
 | Phase and needs-you display | agent view (S) | thread name only (S) | session title only (S) | none in the agent (S) |
 | Hook blocks a tool call | yes ([D][c-hook]) | yes, after you trust the hook ([D][x-hook]) | a plugin can deny a permission check ([D][o-plug]) | yes ([D][a-hook]) |
 | Hook when the agent needs you | notification and permission events ([D][c-hook]) | permission requests only ([D][x-hook]) | U | no notification event ([D][a-hook]) |
@@ -238,17 +242,11 @@ Their docs are unchanged.
 
 ## Open
 
-The rows marked **Owner** are gaps found in review. Until they are settled, an implementer can't write every M1 prompt without further design decisions.
-
 | Question | Settled by |
 |---|---|
-| How does a linked or wrapped command find Fovea's files, including `session-rules.md`? The authoring rules and static checks don't yet require loading it or reporting the commit. A packaged install may have no commit to report ([distribution is open](workstream-code-layout.md#open)) | Owner |
-| How do overrides reach agents, skills and nested commands on OpenCode, Codex and agy? They get command wrappers only, today's Codex and OpenCode adapters resolve those references inside the source checkout, and some prompts name `~/.claude/` paths. One proposal: the installer builds a resolved tree of winning files that every link, wrapper and adapter uses | Owner |
-| How does a running command read its `required` and `optional` features, and which of them its agent has? | Owner |
-| Can a repo or personal-project layer replace `session-rules.md` or an adapter? "Every layer" would allow it, although an adapter's path is fixed at install | Owner |
-| Do repo and personal reviewers and lenses, found at run time, still replace same-named ones, given the user-layer limit on agents? | Owner |
 | Where do default fragments and provider modules live, how are they composed and switched by settings, and what are the authoring rules for them, kickoff, governor and project-review prompts, and templates? | Owner |
-| How are command aliases, including a user's own, installed and checked? [Wrappers don't define them](workstream-prompts.md#aliases) | Owner |
+| How are command aliases, including a user's own, installed and checked? | Owner |
+| Do the plan gate, adding a directory and leaving a worktree need entries under [Missing features](#missing-features), with fallbacks or notices? | Owner |
 | `CLAUDE_CONFIG_DIR` separates only Claude. How do you test Fovea's OpenCode wrappers while dotfiles owns the same file names? I found no OpenCode setting that moves its folder, and haven't checked agy | The first Fovea delivery ticket |
 | What does `/iterate` need and contain? | Its design ticket |
 | Does the [review manager](workstream-prompts.md#inventory-and-classification), written to ask the user directly, fail to on Claude today as the docs imply? | A test when it's ported, under the subagent question rule above |
