@@ -12,7 +12,7 @@ This page records when things get built. The linked docs define what they are. *
 
 ## Milestone 1
 
-M1 is done when the list works under herdr, with each agent's gaps named in the view or its docs. It starts by testing [D11, D5 and D1](workstream-ui.md#unresolved-dependencies): finding sessions, collecting across hosts and matching records to terminals.
+The [UI milestone](workstream-ui.md#milestones) is done when the list works under herdr, with each agent's gaps named in the view or its docs; M1 also includes the [commands](#commands) below. It starts by testing [D11, D5 and D1](workstream-ui.md#unresolved-dependencies): finding sessions, collecting across hosts and matching records to terminals.
 
 ### Records and views
 
@@ -40,7 +40,7 @@ M1 is done when the list works under herdr, with each agent's gaps named in the 
 | `/remind` | Claude, agy; new on OpenCode |
 | `/iterate` | None; [not built, design provisional](workstream-prompts.md#iterate-provisional) |
 
-`/project-review` and `/project-review-apply` can stay Claude-only in early milestones (owner).
+`/project-review`, `/project-review-apply` and `/prompt-audit` work on Claude today, so the parity rule below puts them in M1 on Claude. The first two can stay Claude-only in early milestones (owner).
 
 **Parity rule** (owner): every command that works in dotfiles today on an agent should ideally be ported to that agent in Fovea's first implementation. A command and agent pair is left out of M1 only if it doesn't exist or work today. This covers commands Fovea ships; [retired and personal ones](workstream-prompts.md#inventory-and-classification) don't move.
 
@@ -50,7 +50,7 @@ M1 is done when the list works under herdr, with each agent's gaps named in the 
 |---|---|
 | Prompts stay in Claude format, and other agents use adapters | Owner |
 | A prompt change needs static checks plus testing on Claude and OpenCode, at least through M1 | Owner |
-| A command refuses to run when a required check can't be met; other missing features raise a notice | Owner |
+| A command stops when a required agent feature is missing; a missing optional feature raises a notice | Owner |
 | A user's prompt file replaces the Fovea file of the same name; this is the only prompt override in M1, and commands, agents and skills can be replaced from the user layer only | Owner |
 | The `cd` guard hook stays outside Fovea | [Code layout](workstream-code-layout.md#runtime-and-distribution) |
 | `/tighten` stays in dotfiles | Owner, [code layout](workstream-code-layout.md#what-each-current-entry-point-becomes) |

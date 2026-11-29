@@ -27,6 +27,8 @@ These are file sizes divided by four. I didn't measure speed or how closely each
 | Skill | `assets/skills/<name>/SKILL.md` | With its supporting files |
 | Adapter | `assets/prompts/backends/<agent>.md` | One per agent other than Claude |
 | Session rules | `assets/prompts/session-rules.md` | Loaded by commands and launch prompts |
+| Kickoff, governor and project-review prompts | `assets/prompts/` | As in the [code layout](workstream-code-layout.md#repository-layout); [authoring rules are open](#open) |
+| Template | `assets/templates/` | As in the code layout; [authoring rules are open](#open) |
 | Command list | `assets/data/commands.yaml` | The [command registry](workstream-prompts.md#fovea-needs-dotfiles-lacks): aliases, agents, needed features |
 | Hook | code in `src/fovea/`; registration in `assets/data/hooks.yaml` | The installer writes each agent's hook config |
 | Wrapper | not stored | Written by `src/fovea/install/` |
@@ -99,6 +101,8 @@ Claude's links are per file, so a Claude-only command is simply one that other a
 | `/remind` | | `session-list` |
 | `/merge`, `/sync` | | |
 | `/iterate` | set when it is [designed](workstream-prompts.md#iterate-provisional) | |
+| `/project-review`, `/project-review-apply` | `subagent`, `nested-subagent` | `parallel-subagents` |
+| `/prompt-audit` | `subagent` | |
 
 This table covers agent features. Tools such as `git`, `gh` or a Shortcut connection are checked where a command uses them. [Which agents get which command in M1](fovea-roadmap.md#commands) is in the roadmap.
 
@@ -152,14 +156,14 @@ One script does the clean path on every agent: verify the merge, close a GitHub 
 
 | Agent | Gets | Loses |
 |---|---|---|
-| Claude | everything, including closing its own session; Shortcut closure when the connection is available | nothing else |
-| OpenCode | the same cleanup | you close or delete the session; phase shows only in its title; about 3.5k more tokens |
+| Claude | everything; a background session also closes itself; Shortcut closure when the connection is available | in an interactive session, you close it |
+| OpenCode | the same cleanup | you close or delete the session; phase shows only in its title; Shortcut needs its tools, otherwise closure stops; about 3.5k more tokens |
 | Codex | the same cleanup | you run `codex archive <id>`; no automatic phase display; Shortcut needs its tools, otherwise you set the state; about 2.7k more tokens |
 | agy | the same cleanup, in local interactive sessions only | you close the session and tmux window; no Shortcut closure; about 3.3k more tokens |
 
 ## Feature inventory
 
-What the M1 commands use today. Each cell is marked **T** (seen on this machine, in CLI output or a recorded run), **D** (agent docs), **S** (read in this repo, not rechecked: the [commands](../dot_claude/commands/) for Claude, and each other agent's [adapter](../workflow/adapters/): `opencode-local.md`, `codex-local.md`, `agy.md`) or **U** (unverified).
+What the M1 commands use today. Each cell is marked **T** (seen on this machine, in CLI output or a recorded run), **D** (agent docs), **S** (read in this repo, not rechecked: the [commands](../dot_claude/commands/) and [`start-ticket.sh`](../tools/start-ticket.sh) for Claude, and each other agent's [adapter](../workflow/adapters/): `opencode-local.md`, `codex-local.md`, `agy.md`) or **U** (unverified).
 
 | Feature | Claude Code | Codex | OpenCode | agy |
 |---|---|---|---|---|
@@ -177,7 +181,10 @@ What the M1 commands use today. Each cell is marked **T** (seen on this machine,
 | Resume when a background script ends | yes (S) | when available (S) | U | interactive sessions (S) |
 | Start a separate session | background session (S) | daemon thread (T, [record](codex-cli-smoke.md)) | `opencode run` (S) | tmux window (S) |
 | List sessions | yes (S) | `codex agents` (T) | `opencode session list` (S) | none (S) |
-| Command closes its own session | yes (S) | no (S) | no (S) | no (S) |
+| Command closes its own session | background session only (S) | no (S) | no (S) | no (S) |
+| Plan-mode gate for a launched session | `--permission-mode plan`, the background default (S) | kickoff submitted in plan mode (S) | none; approval is asked as a question (S) | `agy --mode plan` (S) |
+| Add a directory (`/add-dir`) | `/add-dir` (S) | none mapped; the adapter asks you (S) | none mapped; the adapter asks you (S) | none; the adapter asks you (S) |
+| Leave a worktree (`ExitWorktree`, which `/governor` forbids itself) | `ExitWorktree` (S) | none mapped (S) | `session_move` (S) | none (S) |
 | Phase and needs-you display | agent view (S) | thread name only (S) | session title only (S) | none in the agent (S) |
 | Hook blocks a tool call | yes ([D][c-hook]) | yes, after you trust the hook ([D][x-hook]) | a plugin can deny a permission check ([D][o-plug]) | yes ([D][a-hook]) |
 | Hook when the agent needs you | notification and permission events ([D][c-hook]) | permission requests only ([D][x-hook]) | U | no notification event ([D][a-hook]) |
@@ -219,19 +226,29 @@ Their docs are unchanged.
 | [#280 layout](workstream-code-layout.md) | Layout followed; adds `session-rules.md`, `commands.yaml` and `hooks.yaml` |
 | #280 | Claude files are linked, not rendered |
 | #280 | `/remind` moves into Fovea as a basic M1 command; its [entry-point table](workstream-code-layout.md#what-each-current-entry-point-becomes) leaves it in dotfiles. `/tighten` stays in dotfiles, as it says |
-| #280 | That table's wrapper row omits `dot_codex/skills/`, and it moves `implement.md`, which #288 retires |
+| #280 | That table's wrapper row omits `dot_codex/skills/` and `dot_gemini/config/skills/`, and it moves `implement.md`, which #288 retires |
 | #280 | Phase 7's override test is met by whole-file replacement. The distribution choice is still open and must give wrappers a stable path |
 | [#282 settings](workstream-config.md#merging-and-validation) | `.append.md`, its ordering rule and `prompts.<name>.enabled` move out of M1; same-name replacement stays, limited to the user layer for commands, agents and skills |
 | [#288 prompts](workstream-prompts.md#what-a-user-must-be-able-to-do) | Extending and disabling default fragments move out of M1 |
 | #288 | `/tighten` stays in dotfiles, not shipped as a default |
 | #288 | The `cd` guard stays outside Fovea, not shipped with the Claude integration |
-| #288 | Its wrapper and adapter rows are settled by [Delivery](#delivery) |
+| #288 | Its local wrapper and adapter rows are settled by [Delivery](#delivery). The cloud adapters (`claude-cloud.md`, `codex.md`) and the Codex kickoff prefix (`lib/codex_workflow.py context`) are not |
+| #288 | It requires this design to support [fragment composition](workstream-prompts.md#effects-on-other-issues); that is [still open](#open) |
 | #288 | Its unverified point about loading instructions for Fovea sessions only no longer matters: `session-rules.md` is loaded as prompt text |
 
 ## Open
 
+The rows marked **Owner** are gaps found in review. Until they are settled, an implementer can't write every M1 prompt without further design decisions.
+
 | Question | Settled by |
 |---|---|
+| How does a linked or wrapped command find Fovea's files, including `session-rules.md`? The authoring rules and static checks don't yet require loading it or reporting the commit. A packaged install may have no commit to report ([distribution is open](workstream-code-layout.md#open)) | Owner |
+| How do overrides reach agents, skills and nested commands on OpenCode, Codex and agy? They get command wrappers only, today's Codex and OpenCode adapters resolve those references inside the source checkout, and some prompts name `~/.claude/` paths. One proposal: the installer builds a resolved tree of winning files that every link, wrapper and adapter uses | Owner |
+| How does a running command read its `required` and `optional` features, and which of them its agent has? | Owner |
+| Can a repo or personal-project layer replace `session-rules.md` or an adapter? "Every layer" would allow it, although an adapter's path is fixed at install | Owner |
+| Do repo and personal reviewers and lenses, found at run time, still replace same-named ones, given the user-layer limit on agents? | Owner |
+| Where do default fragments and provider modules live, how are they composed and switched by settings, and what are the authoring rules for them, kickoff, governor and project-review prompts, and templates? | Owner |
+| How are command aliases, including a user's own, installed and checked? [Wrappers don't define them](workstream-prompts.md#aliases) | Owner |
 | `CLAUDE_CONFIG_DIR` separates only Claude. How do you test Fovea's OpenCode wrappers while dotfiles owns the same file names? I found no OpenCode setting that moves its folder, and haven't checked agy | The first Fovea delivery ticket |
 | What does `/iterate` need and contain? | Its design ticket |
 | Does the [review manager](workstream-prompts.md#inventory-and-classification), written to ask the user directly, fail to on Claude today as the docs imply? | A test when it's ported, under the subagent question rule above |
