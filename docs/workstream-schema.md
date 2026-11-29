@@ -143,7 +143,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | Field | Type | Req | Needed for | Why stored |
 | --- | --- | --- | --- | --- |
 | `source` | `local`, `github`, `human`; open set | yes | Grouping in compact displays | A reviewer's name doesn't give its kind |
-| `reviewer` | string, such as `coderabbit` or `bugbot` | no | Separate rounds per reviewer. Omitted only while the source's reviewer isn't named; the first named one replaces that entry. A reviewer with its own [`reviews` setting](workstream-config.md#required-checks) is added beside it while the source's review without a `reviewer` is enabled | GitHub doesn't cover local or planned reviewers |
+| `reviewer` | string, such as `coderabbit` or `bugbot` | no | Separate rounds per reviewer. Omitted only on the placeholder for a source's unnamed reviewer. The first named reviewer without its own [`reviews` setting](workstream-config.md#required-checks) replaces it. One with its own setting is added beside it while the source's review without a `reviewer` is enabled, and otherwise replaces it | GitHub doesn't cover local or planned reviewers |
 | `status` | `planned`, `running`, `accepted` | yes | What's left, what's running | Planned and accepted aren't visible elsewhere |
 | `round` | integer, `0` before the first | yes | Rounds started by this reviewer | Rounds aren't marked reliably elsewhere |
 | `updated_at` | time | yes | Showing a stalled review, such as "unchanged for 3 days" | Local and in-progress reviews leave no trace |
