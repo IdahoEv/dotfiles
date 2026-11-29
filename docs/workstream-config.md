@@ -70,10 +70,12 @@ merge:
 ```
 
 - **No check is required by default.**
-- A `reviews` entry maps to the record's review entry with the same `source` and `reviewer`.
+- A `reviews` entry with a `reviewer` covers the record's review entry with the same `source` and `reviewer`. One without covers every other record entry of its `source`, including the unnamed one.
+- Two `reviews` entries with the same `source` and `reviewer`, or two for one `source` with no `reviewer`, are an error in the merged config.
+- A review is `accepted` when it covers at least one record entry and all it covers are `accepted`.
 - `required: true` with `enabled: false` is an error. To waive a check, set `required: false`.
 - `fovea merge` refuses while a required review isn't `accepted` or a required condition fails or is unknown.
-- A PR is ready to merge when it is open, every enabled review is `accepted` and every required condition passes. Only required checks block `fovea merge`.
+- A PR is ready to merge when it is open, every enabled review and every record review entry is `accepted`, and every required condition passes. Only required checks block `fovea merge`.
 - A check required by the base branch's repo file stays required if the worktree's copy removes or changes it. The whole entry comes from the base copy. P and W can still waive it.
 - **Waiver:** at your instruction, the agent writes `required: false` into the workstream's settings. Nothing else is recorded.
 - Agents need your approval of the exact change before changing a check in any layer or prompt. A repo file that weakens a user-level check produces a notice.
@@ -141,7 +143,7 @@ The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 | `git.sync_method` | `merge`, `rebase` | `merge` | URPW | `rebase` |
 | `git.merge_method` | `merge`, `squash`, `rebase` | repo's allowed method | URPW | `squash` |
 | `git.prune_force_delete` | bool | false | UP | `true` |
-| `worktree.sync` | map of path to `link`, `copy`, `off`, or `{copy, exclude}` | `docs/local/: link` | URP | `{".env": link}` |
+| `worktree.sync` | map of path to `link`, `copy`, `off`, or `{copy, exclude}` | [built-in links](#built-in-worktree-links) | URP | `{".env": link}` |
 | `project.color` | one of 8 colors | unset | URP | `green` |
 | `naming.base` | template | `"{key} {desc}"` | URPW | `"{key}: {desc}"` |
 | `naming.<surface>.form` | form name | per surface | URPW | `kebab` |
@@ -156,6 +158,12 @@ The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 
 - Surfaces: `branch`, `worktree`, `session`, `pr`, `commit`.
 - `launch.launcher` excludes R because it depends on the machine.
+
+#### Built-in worktree links
+
+- `docs/local/`
+- gitignored `.env*` files at any depth
+- `.claude/` if untracked, otherwise an untracked `.claude/settings.local.json`
 
 ### UI and telemetry
 
@@ -175,6 +183,7 @@ The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 |---|---|
 | Models | model and agent per role or reviewer |
 | Unattended | unattended review; today you ask in the prompt |
+| Launch | background permission mode; memory guard |
 | Hooks | `hooks.<command>.before` and `.after`; never from R |
 | Workflow | custom steps, `/iterate` project keys and light review, reviewer retrieval budget |
 | Project review | settings in `project-review.md`, which stays a prose file in M1 |
@@ -195,11 +204,20 @@ Fovea reads no dotfiles settings at runtime. You convert your files once. Dotfil
 | `design_gate` | `workflow.design_gate` |
 | `color`, `tools/project-colors`, `SESSION_LABEL_COLORS_FILE` | `project.color`; the other two retire |
 | `review_max_rounds`, `REVIEW_UNATTENDED_MAX` | `reviews.<name>.max_rounds`; variable retires |
-| `~/.config/local-review-only` | `reviews.github.request: false` in U |
+| `~/.config/local-review-only` | in U: `reviews.github.request: false` where bots review unasked, otherwise `reviews.github.enabled: false` |
 | `~/.config/github-review-unattended` | prompt instruction; setting later |
 | `label_noise`, `GT_LABEL_NOISE`, `_WORDS`, `_SLUG_WORDS`, `_MAX_CHARS` | retire if the new naming prompt replaces title shortening, including the length limit; otherwise they return as `naming.*` keys |
 | `GT_LABEL_OVERRIDE`, `GT_LABEL_SLUG_OVERRIDE` | command flags |
-| PR #262 naming keys | `naming.*`; its `row` surface becomes `session` |
+| `base` | `naming.base` |
+| `<surface>.form`, `<surface>.template` | `naming.<surface>.*`; the `row` surface becomes `session` |
+| `provider.brief`, `provider.full` | `naming.provider.<id>.brief`, `.full`, once per provider |
+| `provider.form` | retires; write `{provider:brief}` or `{provider:full}` in `naming.key.template` |
+| `chain.mode`, `chain.sep` | `naming.chain.mode`, `naming.key.ticket_separator` |
+| `commit.key_prefix` | retires; `true` becomes `naming.commit.template: "{key}: {desc}"` |
+| `desc.source`, `desc.form` | retire |
+| PR #262 `key.template`, `key.ticket_separator` | `naming.key.*` |
+| PR #262 `<surface>.key_template`, `<surface>.ticket_separator` | `naming.<surface>.key.template`, `.ticket_separator`; `row` becomes `session` |
+| PR #262 `base.key_template`, `base.ticket_separator` | no per-base target; use `naming.key.*` or per-surface keys |
 | PR #262 JSON files and main-checkout fallback | not carried over |
 | `.worktree-sync` | `worktree.sync` |
 | `lib/pr-risk.json` | `pr.risk` |
@@ -212,6 +230,8 @@ Fovea reads no dotfiles settings at runtime. You convert your files once. Dotfil
 | `START_TICKET_MCP_DIR` | `tracker.provider: github-mcp`; the directory is per-run adapter input |
 | `START_TICKET_BG_MAXLEN` | launcher adapter limit |
 | `MEM_GUARD_OVERRIDE` | command flag |
+| `mem_*` and the other `MEM_GUARD_*` thresholds and switches | no M1 key; later launch settings |
+| `bg_permission_mode`, `START_TICKET_BG_PERMISSION_MODE` | no M1 key; later launch settings. The default stays `plan` |
 | `*_BIN`, `*_PROVIDER_DIR`, `*_FIXTURE`, poll and delay variables, tmux socket | internal or test hooks; not settings |
 | `lib/model-pricing.json` | reference data; not a setting |
 
@@ -223,7 +243,8 @@ These issues are not edited here.
 |---|---|
 | #280 modules | no legacy settings fallback (`settings/legacy.py`); YAML parsing must report line numbers |
 | #288 prompts | its open precedence and notice cases are settled here; command hooks are deferred |
-| #236, #238, PR #262 | dotfiles work, unaffected; only the naming keys carry over |
+| #236, #238 | dotfiles work, unaffected; only the naming keys carry over |
+| PR #262 | its `workstream-config.md` edit conflicts with this file; drop it when rebasing. Its supersession note doesn't apply to this design |
 
 ## Instruction precedence
 

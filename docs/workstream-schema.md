@@ -160,7 +160,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 
 ### Setting overrides
 
-`settings` holds only the values that differ for this workstream, nested like the [config keys](workstream-config.md): `review.max_rounds` is `{"review": {"max_rounds": 1}}`.
+`settings` holds only the values that differ for this workstream, nested like the [config keys](workstream-config.md): `reviews.local.max_rounds` is `{"reviews": {"local": {"max_rounds": 1}}}`.
 
 | Rule | Detail |
 | --- | --- |
@@ -194,7 +194,7 @@ The record can't prove you approved a change.
     { "source": "github", "reviewer": "bugbot", "status": "accepted", "round": 1, "updated_at": "2026-11-27T21:50:00Z" }
   ],
   "attention": [],
-  "settings": { "review": { "max_rounds": 1 } }
+  "settings": { "reviews": { "local": { "max_rounds": 1 } } }
 }
 ```
 
