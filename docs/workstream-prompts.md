@@ -19,7 +19,7 @@ Apply to each file, or to each part of a mixed file. The first match wins.
 
 - `item` in the Test column: the owner decided that item directly. This covers cases where the only argument was that another approach would also work.
 - Numbers (parallel chains, review rounds, caps, thresholds) are Fovea settings with default values.
-- **Retire** and **Replace** are dispositions, not classes. #289 decides the form of replacements.
+- **Retire** and **Replace** are dispositions, not classes. A row marked with one shows it in place of a class. #289 decides the form of replacements.
 - **Provider** is a destination, not a class: tracker- or bot-specific text moves to a provider module, and T1 does not make it personal †. Which modules ship and how one is chosen are open for #280.
 - **Core versus default:** a default has a supported way to replace, extend or disable it. Changing core means replacing the whole prompt at the user's own risk.
 
@@ -29,7 +29,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 
 ### Commands (`dot_claude/commands/`)
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `discuss.md` | Open a discussion session | 27 / 175 | Talk | Mixed | split | Mechanics plus a retired label rule |
 | `finalize.md` | Clean up a merged branch | 75 / 650 | `/finalize` | Mixed | split | Includes tracker and deploy text |
@@ -54,7 +54,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 
 ### Agents (`dot_claude/agents/`)
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `local-review-cycle-manager.md` | Run the local review cycle | 26 / 288 | Review manager | Core | T2 | Session role |
 | `github-review-repair-agent.md` | One round of PR fixes | 29 / 338 | `/github-review-comments` | Core | T2 | Fresh-context role |
@@ -80,7 +80,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 
 ### Skills (`dot_claude/skills/`)
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `github-review-procedure/SKILL.md` | Work through PR comments | 514 / 3869 | `/github-review-comments` | Mixed | split | Procedure plus bot-specific text |
 | `local-review-cycle-procedure/SKILL.md` | Bounded review-and-fix cycle | 101 / 2322 | Review manager | Mixed | split | Cycle plus triage and test practice |
@@ -97,7 +97,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 
 ### Global instructions, voice and hooks
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `dot_claude/CLAUDE.md.tmpl` | Global instructions | 162 / 1839 | every Claude session | Mixed | split | Split by section below |
 | `dot_claude/user_writing_voice.md` | Owner's writing voice | 82 / 570 | none in repo | Personal | T1 | Voice |
@@ -108,7 +108,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 
 ### This repo's own config
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `CLAUDE.md` | This repo's instructions | 34 / 320 | dotfiles sessions | Personal | T1 | This repo only |
 | `AGENTS.md` | This repo's entry point for other agents | 5 / 49 | non-Claude sessions | Personal † | T1 | This repo only |
@@ -124,7 +124,7 @@ Sizes are lines / words. Scripts, statusline files, sounds, plugin and tool conf
 
 The `/open-pr` sibling-session kickoff is inside `open-pr.md`.
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `session-kickoff.md` | Discussion session rules | 15 / 198 | Talk | Mixed | split | Talk-to-ticket handoff plus conduct rules and a retired label rule |
 | `project-config-templates/governor.md` | Blank planning-facts file | 20 / 74 | Governor | Core | T2 | Commands read it |
@@ -139,7 +139,7 @@ The `/open-pr` sibling-session kickoff is inside `open-pr.md`.
 
 ### Codex wrappers (`dot_codex/skills/`)
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `discuss/SKILL.md.tmpl` | Codex wrapper for `/discuss` | 10 / 47 | `/discuss` | Replace | item | #289 decides the delivery form |
 | `finalize/SKILL.md.tmpl` | Codex wrapper for `/finalize` | 10 / 46 | `/finalize` | Replace | item | #289 decides the delivery form |
@@ -156,7 +156,7 @@ The `/open-pr` sibling-session kickoff is inside `open-pr.md`.
 
 ### OpenCode wrappers (`dot_config/opencode/commands/`)
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `discuss.md.tmpl` | OpenCode wrapper for `/discuss` | 7 / 36 | `/discuss` | Replace | item | #289 decides the delivery form |
 | `finalize.md.tmpl` | OpenCode wrapper for `/finalize` | 7 / 36 | `/finalize` | Replace | item | #289 decides the delivery form |
@@ -173,7 +173,7 @@ The `/open-pr` sibling-session kickoff is inside `open-pr.md`.
 
 ### AGY wrappers (`dot_gemini/config/skills/`)
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `discuss/SKILL.md.tmpl` | AGY wrapper for `/discuss` | 8 / 43 | `/discuss` | Replace | item | #289 decides the delivery form |
 | `finalize/SKILL.md.tmpl` | AGY wrapper for `/finalize` | 8 / 46 | `/finalize` | Replace | item | #289 decides the delivery form |
@@ -189,7 +189,7 @@ The `/open-pr` sibling-session kickoff is inside `open-pr.md`.
 
 ### Host adapters (`workflow/adapters/`)
 
-| Path | Role | Lines / words | Used by | Class | Test | Reason |
+| Path | Role | Lines / words | Used by | Class or disposition | Test | Reason |
 |---|---|---|---|---|---|---|
 | `agy.md` | AGY adapter | 74 / 1825 | covered commands | Replace | item | #289 decides the delivery form |
 | `claude-cloud.md` | Claude cloud adapter | 62 / 1611 | covered commands | Replace | item | #289 decides the delivery form |
@@ -226,7 +226,7 @@ Shortcut, CodeRabbit and Copilot text leaves every command prompt for **provider
 
 `CLAUDE.md.tmpl` by section:
 
-| Section | Class | Note |
+| Section | Class or disposition | Note |
 |---|---|---|
 | Bio, load greeting, explainer-subagent rule | Personal | |
 | Test-driven development, design style, build only what's asked, comment rules | Default | |
