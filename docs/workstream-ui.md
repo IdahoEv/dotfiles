@@ -109,11 +109,11 @@ Below them come waiting, working, idle, and ended or unknown entries, then the [
 
 ## Merge readiness
 
-"Ready to merge" raises `[!]` even with no agent running. It means every condition your settings require has passed, and the work is waiting for you. Settings choose from built-in conditions at any [layer](workstream-config.md#layers), including for a single workstream, and weakening a required one needs your approval:
+"Ready to merge" raises `[!]` even with no agent running. It means every enabled review is accepted and every condition your settings require has passed, and the work is waiting for you. [Only required checks block a merge](workstream-config.md#required-checks). Settings choose from built-in conditions at any [layer](workstream-config.md#layers), including for a single workstream, and weakening a required one needs your approval:
 
 | Condition | Example: solo project | Example: team project |
 | --- | --- | --- |
-| Required local and bot reviews accepted | Your chosen cycles | Bot cycles may not be required |
+| Enabled reviews accepted | Your chosen cycles | Bot cycles may be turned off |
 | Tests or checks pass | Yes | Per project |
 | Another person approves | No | Yes |
 | No conflicts; nothing uncommitted or unpushed | Yes | Yes |

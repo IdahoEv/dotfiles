@@ -110,7 +110,7 @@ A change is **expected** only when it fits the next step on the happy path and l
 | A design fails during review | The user and agent go back to planning, then implementation. Reviews that no longer apply are run again. | Whether that happens automatically or on request. |
 | Fixes are left unpushed after a merge | The workstream is still open. A second PR is added, on the same branch or a new one, then reviewed and merged. | |
 | A trivial ticket | The user asks for one local review round and nothing more. A required step needs an explicit waiver. | |
-| A security-critical project | Project settings add an external audit as a third review and can mark it required. | How a required check is enforced without tracked steps. |
+| A security-critical project | Project settings add an external audit as a third review and can mark it required. | [Required reviews](workstream-config.md#required-checks) are enforced at merge. Enforcing other steps. |
 | Quota runs out | One [takeover command](workstream-lifecycle.md#lead-check-and-takeover) starts a new lead session, linked to the same workstream, from the old transcript. The old session is marked ended. | How to find each tool's transcript where its hooks don't report it. |
 | A change spans two repos | Two workstreams, each with its own agent, reviews and PRs, share a group label. The user coordinates them. | |
 | A talk turns into work | A new workstream is created, and the existing talk session record links to it, keeping its context. It is retagged implement. | Nothing open: [telemetry](fovea/telemetry-design.md#what-happens-in-common-cases) keeps earlier discussion cost separate. |
@@ -124,5 +124,4 @@ A change is **expected** only when it fits the next step on the happy path and l
 - Where workstreams live: the worktree is the current decision. A per-host folder remains an option now that sessions need one.
 - Collecting records from other hosts. The [UI design](workstream-ui.md#layers) uses a collector feeding a herdr panel, as [herdr-cross-host.md](herdr-cross-host.md) recommends; its [unresolved dependencies](workstream-ui.md#unresolved-dependencies) remain open.
 - Prioritization: the [first order](workstream-ui.md#urgency-and-status) is by type, then age. How to improve it, eventually with ML or agentic ranking.
-- The rest of the settings layer design in [workstream-config.md](workstream-config.md), which is still to be reviewed.
 - Changing existing tickets and open PRs to fit this model; [their effects](workstream-schema.md#effect-on-related-work) are listed.

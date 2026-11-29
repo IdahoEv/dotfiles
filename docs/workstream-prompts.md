@@ -254,14 +254,14 @@ These ship on, and each can be turned off:
 
 ### What a user must be able to do
 
-**Provisional; mechanism belongs to #282.** This builds on the layers and merge rules in [workstream-config](workstream-config.md).
+The mechanism, layers and merge rules are in [workstream-config](workstream-config.md#merging-and-validation).
 
 | Need | Required behavior | Example |
 |---|---|---|
 | Switch or tune | On/off and numbers are settings keys | `review.independent: false`, `pick.max_chains: 4` |
 | Replace | A same-named prose file in a higher layer wins | `prompts/reply-style.md` |
 | Extend | An append file adds to the lower layer | `prompts/reply-style.append.md` |
-| Disable | A settings key drops the fragment | |
+| Disable | A settings key drops the fragment | `prompts.<name>.enabled: false` |
 | Escape hatch | Replace a whole prompt; it stops receiving Fovea fixes | `commands/pick.md` |
 | Inspect | Show the effective value and its source | `config explain <key>` |
 
@@ -269,12 +269,12 @@ So each default's prose must be a small named file, separate from core prompts.
 
 ### Weakening a check
 
-This builds on the rule in [workstream-concept](workstream-concept.md). The last bullet is an exception to [workstream-config](workstream-config.md), where weakening a required check through any layer needs the user's approval: a committed project file gets a warning instead.
+This builds on the rule in [workstream-concept](workstream-concept.md). An agent's change to a check needs approval; a committed project file that weakens one gets a warning instead.
 
 - Fovea's defaults declare no enforced blocks. Default stops are workflow steps, and the user's explicit instruction can waive them.
 - The user's own edit to their settings counts as approval.
 - An agent needs explicit approval of the exact change before it adds, tightens, weakens or disables a check in any layer. This includes a rule written into a prompt.
-- A committed project file outranks the user layer. If it weakens a personal required check, Fovea warns the user, naming the file, before relying on it. The warning offers "don't show this warning again for this case". #282 defines what counts as the same case.
+- A committed project file outranks the user layer. If it weakens a personal required check, Fovea warns the user, naming the file, before relying on it. The warning offers "don't show this warning again for this case". [Weakened-check warning](workstream-config.md#weakened-check-warning) defines the same case.
 
 ## Respecting a user's existing setup
 
@@ -294,13 +294,13 @@ People trying Fovea already have their own `CLAUDE.md`, `AGENTS.md`, settings an
 | Hooks | A global hook is opt-in and limited to Fovea sessions where the agent allows |
 | Name clashes | Never overwrite a command, agent or skill; report the clash |
 
-- **Open for #282:** where project, overlay and workstream settings rank in the precedence rule; whether the user's or the project's agent instructions win; whether instructions that weaken a stop or safety rule need approval.
+- **Settings and instructions:** [instruction precedence](workstream-config.md#instruction-precedence) ranks the settings layers, leaves user and project agent instructions to each agent, and requires no approval to load instructions.
 - **Limit:** scripts obey only Fovea settings. Precedence between pieces of prose depends on the agent's judgment.
 - **Unverified:** whether each agent can load instructions for Fovea sessions only (#289).
 
 ## Where personal prompts attach
 
-Mechanism belongs to #282 and layout to #280.
+Settings are defined in [workstream-config](workstream-config.md), with command hooks deferred; layout is in [workstream-code-layout](workstream-code-layout.md).
 
 | Extension point | Carries | Status |
 |---|---|---|
@@ -361,5 +361,5 @@ None of these issues is edited here.
 | Issue | Effect |
 |---|---|
 | #280 modules | Needs provider modules for trackers and review bots, with a decision on which ship and how one is chosen; default fragments apart from core prompts; a command registry with aliases; command hooks; the conflict script; a home for the style section |
-| #282 settings | Needs on/off and numeric keys; fragment replace, append and disable; user aliases; hook declarations; source inspection; the approval notice; the project-weakening warning, its dismissal and what counts as the same case; precedence against agent instructions and settings, including its open cases; `/iterate` project keys and light review |
+| #282 settings | Designed in [workstream-config](workstream-config.md); hook declarations, `/iterate` project keys and light review are deferred |
 | #289 prompt format | Must support fragment composition, loading defaults only in Fovea sessions, and non-destructive install; decides what replaces adapters and wrappers and how the Claude Code `cd`-write hook maps to other agents; its feature inventory can start from the tables above |

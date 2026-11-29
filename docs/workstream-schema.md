@@ -143,7 +143,7 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 | Field | Type | Req | Needed for | Why stored |
 | --- | --- | --- | --- | --- |
 | `source` | `local`, `github`, `human`; open set | yes | Grouping in compact displays | A reviewer's name doesn't give its kind |
-| `reviewer` | string, such as `coderabbit` or `bugbot` | no | Separate rounds per reviewer. Omitted only while the source's reviewer isn't named; the first named one replaces that entry | GitHub doesn't cover local or planned reviewers |
+| `reviewer` | string, such as `coderabbit` or `bugbot` | no | Separate rounds per reviewer. Omitted only on the placeholder for a source's unnamed reviewer. The first named reviewer without its own [`reviews` setting](workstream-config.md#required-checks) replaces it. One with its own setting is added beside it while the source's review without a `reviewer` is enabled, and otherwise replaces it | GitHub doesn't cover local or planned reviewers |
 | `status` | `planned`, `running`, `accepted` | yes | What's left, what's running | Planned and accepted aren't visible elsewhere |
 | `round` | integer, `0` before the first | yes | Rounds started by this reviewer | Rounds aren't marked reliably elsewhere |
 | `updated_at` | time | yes | Showing a stalled review, such as "unchanged for 3 days" | Local and in-progress reviews leave no trace |
@@ -160,15 +160,15 @@ This is the target design; none of it is built. [Record lifecycles](workstream-l
 
 ### Setting overrides
 
-`settings` holds only the values that differ for this workstream, nested like the [config keys](workstream-config.md): `review.max_rounds` is `{"review": {"max_rounds": 1}}`.
+`settings` holds only the values that differ for this workstream, nested like the [config keys](workstream-config.md): `reviews.local.max_rounds` is `{"reviews": {"local": {"max_rounds": 1}}}`.
 
 | Rule | Detail |
 | --- | --- |
-| Precedence | `WS_*` environment variables, then `settings`, then the [lower layers](workstream-config.md#layers) |
-| Required checks | An environment variable cannot set a key that declares a required check |
+| Precedence | A [command flag](workstream-config.md#merging-and-validation) for one run, then `settings`, then the [lower layers](workstream-config.md#layers). No environment variable overrides a setting |
+| Required checks | Declared and enforced as in [required checks](workstream-config.md#required-checks) |
 | Weakening | Agents ask you before writing an override that weakens one. The record stores only the override, with no separate approval or waiver |
 
-Which keys declare required checks is not yet defined, and the record can't prove you approved a change.
+The record can't prove you approved a change.
 
 ### Example
 
@@ -194,7 +194,7 @@ Which keys declare required checks is not yet defined, and the record can't prov
     { "source": "github", "reviewer": "bugbot", "status": "accepted", "round": 1, "updated_at": "2026-11-27T21:50:00Z" }
   ],
   "attention": [],
-  "settings": { "review": { "max_rounds": 1 } }
+  "settings": { "reviews": { "local": { "max_rounds": 1 } } }
 }
 ```
 
@@ -326,5 +326,4 @@ None of these is edited here.
 ## Open
 
 - How each GitHub bot's rounds are detected.
-- Which setting keys declare required checks, and how they are enforced.
 - Provisional fields, until the herdr findings are accepted.

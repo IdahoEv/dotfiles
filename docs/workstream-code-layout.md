@@ -89,8 +89,8 @@ Allowed imports are exhaustive. Every module may use the Python standard library
 | **Schema gate** | `record/schema/version.py` | Reject a higher `schema_version`; shared field validators | `assert_readable`, `validate` | record/* |
 | **Migration** | `record/migrate.py` | Convert legacy `.workstream.json` and `<git-dir>/chain` on write | `to_v0`, `is_legacy` | record/* |
 | **Record queries** | `record/query.py` | Read-only joins used by displays | `session_views`, `workstream_view` | record/* |
-| **Settings layers** | `settings/layers.py`, `settings/legacy.py` | Layer roots and precedence, shipped defaults in `assets/defaults`; legacy `start-ticket.conf`, `GT_*`, `.worktree-sync` fallback | `layer_roots`, `load_legacy` | settings/*, assets/defaults (data) |
-| **Settings resolve** | `settings/resolve.py`, `settings/schema.py` | Dotted keys, `WS_*` env, explanation, YAML schema, prose-asset lookup by name | `resolve(key, ctx)`, `explain(key, ctx)`, `find_asset(kind, name, ctx)` | settings/* |
+| **Settings layers** | `settings/layers.py` | Layer roots and precedence, shipped defaults in `assets/defaults` | `layer_roots` | settings/*, assets/defaults (data) |
+| **Settings resolve** | `settings/resolve.py`, `settings/schema.py` | Dotted keys, explanation, validation, YAML schema, prose-asset lookup by name | `resolve(key, ctx)`, `explain(key, ctx)`, `find_asset(kind, name, ctx)` | settings/* |
 | **Lifecycle: session** | `lifecycle/session.py` | Start, resume, clear, fork, end, purpose, link, activity | `start`, `end`, `set_purpose`, `set_activity` | contracts, record, settings, telemetry |
 | **Lifecycle: workstream** | `lifecycle/workstream.py` | Create, update, stage, rename, finish, drop | `create`, `set_stage`, `finish`, `drop` | contracts, record, settings, telemetry |
 | **Lifecycle: lead** | `lifecycle/lead.py` | Lead check, takeover, role moves | `check`, `takeover`, `assign_role` | contracts, record, telemetry |
@@ -186,7 +186,7 @@ fovea finalize    ── FinishVerdict ─────────▶   workstre
 | `tools/sibling-worktrees.sh`, `tools/lib/sibling_worktrees.py` | `adapters/worktree/siblings.py` | Consolidate |
 | `tools/worktree-manager.sh` (1,172), `wm` alias | `adapters/worktree/git.py`, `commands/worktree.py`; `wm` remains an alias | Keep |
 | `tools/agent-phase.sh`, `tools/session-label.sh`, `dot_claude/skills/github-review-procedure/executable_{github-review-state,github-review-poll}.sh` | `commands/phase.py`, `lifecycle/{reviews,workstream}`, `ui/{tags,names}.py`, `adapters/ui/claude_agent_view.py`, `adapters/forge` poll | Consolidate |
-| `tools/review-unattended.sh`, `tools/request-review.sh`, `tools/open-pr-watch.sh` | settings `review.unattended`, `commands/review.py`, `adapters/forge` watch | Consolidate |
+| `tools/review-unattended.sh`, `tools/request-review.sh`, `tools/open-pr-watch.sh` | [later](workstream-config.md#later) unattended setting, `commands/review.py`, `adapters/forge` watch | Consolidate |
 | `tools/wf-event.sh`, `tools/lib/telemetry.sh`, `tools/wf-*.sh`, `tools/lib/wf_*.py` | `telemetry/*`, `adapters/telemetry/jsonl.py`, `src/fovea/hook.py` | Consolidate |
 | `tools/lib/repo_facts.py`, `tools/lib/repo-facts.sh`, `tools/project-config.sh` | `settings/*`, `adapters/worktree` (branch facts), `commands/config.py` | Consolidate |
 | `tools/project-review-*.sh`, `tools/pending-actions.sh`, `tools/lib/pending_actions.py` | `commands/project_review.py`, `record/pending.py`; lenses stay assets | Consolidate |
@@ -197,7 +197,7 @@ fovea finalize    ── FinishVerdict ─────────▶   workstre
 | `tools/cloud-workflow-bootstrap.sh`, `tools/workflow-manifest.sh` | `install/{cloud,manifest}.py` for post-install cloud rendering and the manifest; a one-file `bootstrap.sh` ships in the release and stays bash (`curl`, `tar`, checksum tool only) because it runs before Python exists, fetching the pinned archive and running its installer | Retire both scripts; keep the pre-Python bootstrap |
 | `tools/cloud-gh-shim.py` | stays a Python shim, moved under `install/` | Keep |
 | `tools/migrate-use-when.sh` | none | Retire |
-| `tools/reviewer-model.sh` | settings `review.models` | Consolidate |
+| `tools/reviewer-model.sh` | [later](workstream-config.md#later) model settings | Consolidate |
 | `tools/session-kickoff.md`, `tools/project-colors`, `tools/project-config-templates/*` | `assets/{prompts,templates}/*`, settings `project.color` | Keep, moved |
 | `tools/bootstrap-*.sh`, `tools/lib/packages.tsv`, `tools/mcp-notion.sh`, chezmoi wiring | — | Stay in dotfiles |
 | `dot_claude/executable_statusline.sh` | `ui/statusline.py`, `adapters/ui/claude_statusline.py`, `commands/statusline.py` | Keep |
@@ -220,8 +220,8 @@ Test suites move with their module. Black-box parity fixtures captured from the 
 | CLI invoked by prompts | Same subcommand name, flags, stdout contract and exit codes as the script it replaces; prompts switch in the PR that flips the shim. |
 | `tools/*.sh` on `PATH` | Each ported script becomes a one-line shim that `exec`s `fovea <verb> "$@"`, removed one release after its prompt switches. |
 | `gh` | The forge adapter shells to `gh`, never an SDK, so `cloud-gh-shim.py` keeps intercepting cloud sessions. |
-| Environment | `WS_*` is canonical; `GT_*`, `GIT_TOOLS_PROJECTS_DIR` and `PROJECT_OVERLAYS_DIR` remain fallbacks until the last dotfiles consumer is gone. |
-| Config | `start-ticket.conf`, `GT_*` and `.worktree-sync` are readable as the lowest settings layer per [settings](workstream-config.md#tooling). |
+| Environment | No environment variable [overrides a Fovea setting](workstream-config.md#merging-and-validation). Dotfiles keeps its own variables. |
+| Config | Fovea reads no dotfiles settings; you [convert them once](workstream-config.md#migration-from-current-settings). |
 | Prose and formats | Existing user files stay authoritative: the resolver finds them before Fovea's defaults. |
 | Statusline | Same stdin JSON and one-line stdout; rendering read-only. |
 | Hooks | Same Claude/Codex/agy event names and payload shapes; OpenCode keeps command wrappers. |
@@ -255,7 +255,7 @@ Each phase ends with its exit criterion met and is a separate PR in Fovea; a pha
 
 | Phase | Scope | Exit criterion |
 | --- | --- | --- |
-| 1. Skeleton, contracts, settings | Package, two entries, `contracts.py`, dependency rules and boundary test; settings layers, resolve, explain, prose lookup, legacy fallback; `commands/config.py` with `explain` only | A deliberate cross-layer import fails CI; `fovea config explain` matches `repo_facts conf-get` over the fixture matrix. |
+| 1. Skeleton, contracts, settings | Package, two entries, `contracts.py`, dependency rules and boundary test; settings layers, resolve, explain, prose lookup; `commands/config.py` with `explain` only | A deliberate cross-layer import fails CI; `fovea config explain` reports the expected value and source over the layer fixtures. |
 | 2. Record | Types, validators, store, lock, paths, index, pending queue, queries, legacy conversion, with a companion dotfiles change teaching `tools/lib/workstream.py` and the other readers in [the migration table](workstream-schema.md#migrating-workstreamjson) — `repo_facts.py`, `repo-facts.sh`, `open-pr.sh`, `github-review-state.sh` — to read v0 | Round-trip and migration fixtures match the schema doc; converting a real old record leaves every dotfiles reader working. |
 | 3. Lifecycle and telemetry | Session, workstream, lead, reviews, PRs, attention, gates, names; event schema, emitter and local sink | State-machine tests, including finish/drop ordering and the surprise policy; lifecycle imports no adapter and no command. |
 | 4. Adapters | Agent, tracker, forge, worktree, launcher, host, UI; exec | Fixture parity with the current `gh`, `git` and launcher command shapes; running check agrees with dotfiles on live sessions. |
