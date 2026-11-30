@@ -38,6 +38,7 @@ The [UI milestone](workstream-ui.md#milestones) is done when the list works unde
 | `/governor`, `/start`, `/discuss`, `/pick`, `/open-pr`, `/finalize`, `/land`, `/merge`, `/local-review-cycle`, `/github-review-comments` | Claude, OpenCode, Codex, agy |
 | `/groom`, `/sync` | Claude, OpenCode, Codex |
 | `/remind` | Claude, agy; new on OpenCode |
+| `/talk`, `/implement`: fixed commands that run `/discuss` and `/start`, with no alias setting | New on Claude and OpenCode |
 | `/iterate` | None; [not built, design provisional](workstream-prompts.md#iterate-provisional) |
 
 `/project-review`, `/project-review-apply` and `/prompt-audit` work on Claude today, so the parity rule below puts them in M1 on Claude. The first two can stay Claude-only in early milestones (owner).
@@ -62,7 +63,7 @@ The [UI milestone](workstream-ui.md#milestones) is done when the list works unde
 
 | Item | Source |
 |---|---|
-| Layered `config.yaml` files with the keys in the [inventory](workstream-config.md#inventory), except those marked later and `prompts.<name>.enabled`; this includes `/talk` and `/implement` as aliases | [Settings](workstream-config.md) |
+| Layered `config.yaml` files with the keys in the [inventory](workstream-config.md#inventory), except those marked later, `prompts.<name>.enabled` and `aliases` | [Settings](workstream-config.md) |
 | `config explain` and `config validate`; files are edited by hand or by an agent | [Settings](workstream-config.md#inspection) |
 | Required reviews and conditions block `fovea merge`; none is required by default | [Settings](workstream-config.md#required-checks) |
 | No environment overrides, and no runtime reading of dotfiles settings; you convert them once | [Settings](workstream-config.md#migration-from-current-settings) |

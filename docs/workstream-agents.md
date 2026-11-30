@@ -32,7 +32,7 @@ These are file sizes divided by four. I didn't measure speed or how closely each
 | Template | `assets/templates/` | As in the code layout |
 | Default fragment | `assets/prompts/defaults/<name>.md` | Only default text that two or more prompts share; other default text stays in its command until amendments arrive. Same-name replacement is dropped, as under [Delivery](#delivery) |
 | Provider module | `assets/prompts/providers/<kind>/<name>.md`, such as `providers/tracker/shortcut.md` | Holds [tracker- and bot-specific text](workstream-prompts.md#mixed-files). Settings such as `tracker.provider` name the provider |
-| Command list | `assets/data/commands.yaml` | The [command registry](workstream-prompts.md#fovea-needs-dotfiles-lacks): aliases, agents, needed features |
+| Command list | `assets/data/commands.yaml` | The [command registry](workstream-prompts.md#fovea-needs-dotfiles-lacks): agents and needed features |
 | Hook | code in `src/fovea/`; registration in `assets/data/hooks.yaml` | Claude gets the plugin's hook file; the [pointer script](#delivery) points other agents at Fovea's hooks |
 | Wrapper | not stored | Written by the pointer script in `src/fovea/install/` |
 | `cd` guard | outside Fovea | [Stays standalone](workstream-code-layout.md#runtime-and-distribution) |
@@ -92,7 +92,7 @@ A reported Claude Code issue says plugin commands, as opposed to skills, keep th
 
 **Fallback:** if bare names stop working, `fovea claude-shims` writes a short `~/.claude/skills/<name>/SKILL.md` per command, each calling `fovea:<name>`. It marks the files it writes and skips, with a warning, any file it didn't write.
 
-- **Aliases:** `/talk` and `/implement` are in M1. The [`aliases` setting](workstream-config.md#providers-git-launch-and-naming) maps a name to a command, and [wrappers don't define aliases](workstream-prompts.md#aliases). How aliases are installed is [open](#open).
+- **`/talk` and `/implement`:** two fixed commands, each a few lines that run `fovea:discuss` or `fovea:start` with the same arguments. There is no alias setting. During development, bare `/implement` reaches the dotfiles `implement` skill, which retires at cutover.
 - **Traceability:** every Fovea command run reports the clone's commit and whether it has local changes.
 
 ## Missing features
@@ -139,6 +139,7 @@ Claude loads every skill in the plugin, so a Claude-only command is simply one t
 | `/finalize`, `/land` | | `session-close`, `phase-display`, `ask-user` |
 | `/remind` | | `session-list` |
 | `/merge`, `/sync` | | |
+| `/talk`, `/implement` | as `/discuss` and `/start` | |
 | `/iterate` | set when it is [designed](workstream-prompts.md#iterate-provisional) | |
 | `/project-review`, `/project-review-apply` | `subagent`, `nested-subagent` | `parallel-subagents` |
 | `/prompt-audit` | `subagent` | |
@@ -279,6 +280,7 @@ Their docs are unchanged.
 | #280 | That table's wrapper row omits `dot_codex/skills/` and `dot_gemini/config/skills/`, and it moves `implement.md`, which #288 retires |
 | #280 | Phase 7's override test is dropped, because Fovea has no same-name replacement. Wrappers get a stable path: the clone |
 | [#282 settings](workstream-config.md#merging-and-validation) | Same-name replacement of prompt files is dropped. `.append.md`, its ordering rule and `prompts.<name>.enabled` move out of M1 |
+| #282 | Its `aliases` key is dropped; `/talk` and `/implement` are fixed commands |
 | [#288 prompts](workstream-prompts.md#what-a-user-must-be-able-to-do) | Extending and disabling default fragments move out of M1 |
 | #288 | Its "replaceable review practice" rows lose same-name replacement: a repo adds reviewers and lenses under new names. #280's "override one file" goes the same way |
 | #288 | `/tighten` stays in dotfiles, not shipped as a default |
@@ -291,7 +293,6 @@ Their docs are unchanged.
 
 | Question | Settled by |
 |---|---|
-| How are command aliases, including a user's own, installed and checked? | Owner |
 | How do you test Fovea's OpenCode and agy wrappers while dotfiles owns the same file names? | The first Fovea delivery ticket |
 | Can the plugin manifest point at `assets/skills/` and `assets/agents/`, or must they sit at the clone's top level? | The first Fovea delivery ticket |
 | How do `fovea` and user-run tools such as `wm` reach your shell PATH: `uv tool install` from the clone, or links? | The first Fovea delivery ticket |
