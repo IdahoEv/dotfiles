@@ -1,6 +1,6 @@
 # Fovea prompts on more than one agent
 
-**Decision:** in M1, Fovea's prompts stay in Claude format. Claude reads them directly. OpenCode, Codex and agy get a short wrapper that points to the same file and to an adapter that translates it at run time. `fovea build`, which would compile native prompts ahead of time, is [deferred](fovea-roadmap.md#deferred-to-later-milestones), and so is the choice between Claude-format and agent-neutral source for it.
+**Decision:** in M1, Fovea's prompts stay in Claude format. Claude loads them as a plugin straight from a Fovea clone, with each command written as a skill. OpenCode, Codex and agy get a short wrapper that points to the same file and to an adapter that translates it at run time. `fovea build`, which would compile native prompts ahead of time, is [deferred](fovea-roadmap.md#deferred-to-later-milestones), and so is the choice between Claude-format and agent-neutral source for it.
 
 This is the target design for `IdahoEv/Fovea`; nothing here is built. It rests on the repo at `4bc2cc6` and on agent docs and local CLIs checked 2026-11-29 (Claude Code 2.1.332, Codex 0.172.0, OpenCode 2.3.2, agy 1.5.18). It assumes the [code layout](workstream-code-layout.md), [settings](workstream-config.md) and [prompt list](workstream-prompts.md). [Open questions](#open) are at the end.
 
@@ -22,43 +22,72 @@ These are file sizes divided by four. I didn't measure speed or how closely each
 
 | Kind | In Fovea | Notes |
 |---|---|---|
-| Command | `assets/commands/<name>.md` | |
-| Agent | `assets/agents/` | May use subfolders such as `pr-reviewers/` |
+| Plugin manifest | `.claude-plugin/plugin.json` | Makes the clone a Claude plugin named `fovea`; whether it can point at `assets/` folders is [open](#open) |
+| Command | `assets/skills/<name>/SKILL.md` | A skill, because plugin commands can't be typed without the `fovea:` prefix |
+| Agent | `assets/agents/` | Subfolders such as `pr-reviewers/` become part of a plugin agent's name unless the manifest lists the files |
 | Skill | `assets/skills/<name>/SKILL.md` | With its supporting files |
 | Adapter | `assets/prompts/backends/<agent>.md` | One per agent other than Claude |
 | Session rules | `assets/prompts/session-rules.md` | Loaded by commands and launch prompts |
 | Kickoff, governor and project-review prompts | `assets/prompts/` | As in the [code layout](workstream-code-layout.md#repository-layout); [authoring rules are open](#open) |
 | Template | `assets/templates/` | As in the code layout; [authoring rules are open](#open) |
-| Default fragment | location [open](#open) | #288 [requires](workstream-prompts.md#what-a-user-must-be-able-to-do) each default's prose in a small named file apart from core prompts. A user replaces one with a same-named `prompts/` file |
+| Default fragment | location [open](#open) | #288 [requires](workstream-prompts.md#what-a-user-must-be-able-to-do) each default's prose in a small named file apart from core prompts. Its same-name replacement is dropped, as under [Delivery](#delivery) |
 | Provider module | location [open](#open) | Holds [tracker- and bot-specific text](workstream-prompts.md#mixed-files). Settings such as `tracker.provider` name the provider |
 | Command list | `assets/data/commands.yaml` | The [command registry](workstream-prompts.md#fovea-needs-dotfiles-lacks): aliases, agents, needed features |
-| Hook | code in `src/fovea/`; registration in `assets/data/hooks.yaml` | The installer writes each agent's hook config |
-| Wrapper | not stored | Written by `src/fovea/install/` |
+| Hook | code in `src/fovea/`; registration in `assets/data/hooks.yaml` | Claude gets the plugin's hook file; the [pointer script](#delivery) points other agents at Fovea's hooks |
+| Wrapper | not stored | Written by the pointer script in `src/fovea/install/` |
 | `cd` guard | outside Fovea | [Stays standalone](workstream-code-layout.md#runtime-and-distribution) |
 | Global instructions | not shipped | Fovea never edits or hides a user's `CLAUDE.md` or `AGENTS.md` |
 | Project instructions | not shipped | The user's repo owns them; each agent loads its own |
 
-Fovea's core rules reach a session through `session-rules.md`. It is ordinary prompt text, so no agent needs a way to load instructions for Fovea sessions only.
+Fovea's core rules reach a session through `session-rules.md`. It is ordinary prompt text, so no agent needs a way to load instructions for Fovea sessions only. A Claude skill finds it through `${CLAUDE_PLUGIN_ROOT}`, which Claude replaces with the clone's path; other agents get the path from their wrapper.
 
 ## Delivery
 
-| Agent | What the installer writes | You type | Translation |
+**Nothing is copied into an agent's config folder.** Claude loads Fovea as a [plugin](https://code.claude.com/docs/en/plugins-reference) straight from a Fovea clone. For the other agents, a pointer script adds entries and short wrappers that point at the clone.
+
+| Agent | What points at the clone | You type | Translation |
 |---|---|---|---|
-| Claude | a link per command, agent and skill file in the Claude config folder | `/name` | none |
-| OpenCode | `~/.config/opencode/commands/<name>.md` wrapper | `/name` | `backends/opencode.md` |
-| Codex | `~/.codex/skills/<name>/SKILL.md` wrapper | `$name` | `backends/codex.md` |
-| agy | `~/.gemini/config/skills/<name>/SKILL.md` wrapper | `/name` | `backends/agy.md` |
+| Claude | the clone's path in [`CLAUDE_CODE_PLUGIN_DIRS`](https://code.claude.com/docs/en/plugins/cli-reference), set in `~/.claude/settings.json` under `env` | `/name`, shown as `/fovea:name` | none |
+| OpenCode | a `skills` entry in its config, plus a wrapper per command in `~/.config/opencode/commands/` | `/name` | `backends/opencode.md` |
+| Codex | a wrapper per command in `~/.agents/skills/` | `$name` | `backends/codex.md` |
+| agy | an entry in `~/.gemini/config/skills.json`, plus a wrapper per command | `/name` | `backends/agy.md` |
 
-The wrapper paths are today's. Codex's [skill docs](https://learn.chatgpt.com/docs/build-skills) list `~/.agents/skills` and not `~/.codex/skills`, so the Fovea ticket should check which to use.
+Tested 2026-11-29 on Claude Code 2.1.332 with a throwaway plugin:
 
+| Test | Result |
+|---|---|
+| Bare `/fp-probe 123` in an interactive session, with and without an argument | Ran the plugin's skill; Claude rewrote it to `/probe:fp-probe` |
+| A `~/.claude/commands/` file with the same name | It won the bare name; `/probe:fp-probe` still reached the plugin |
+| `${CLAUDE_PLUGIN_ROOT}` in the skill | Replaced with the plugin's path |
+| Variable set in a settings file's `env`; new, resumed and background sessions | Loaded every time |
+| Resumed session without the variable | Not loaded. Claude then faked the expected line from the earlier output in that session |
+
+A reported Claude Code issue says plugin commands, as opposed to skills, keep the prefix. I didn't test that, so Fovea's commands are skills.
+
+**Your setup:**
+- Dotfiles sets the variable to your clone. An edit there takes effect in the next session, and pointing the variable at a Fovea worktree tests a branch.
+- While you develop Fovea, bare names reach your dotfiles commands and `/fovea:name` reaches Fovea, so you need no separate `CLAUDE_CONFIG_DIR`. At cutover, delete the dotfiles copies.
+- Your global `CLAUDE.md`, permission rules, personal hooks and statusline stay in dotfiles. A plugin can't ship a `CLAUDE.md` or set a statusline or permission rules.
+
+**Others:** they try Fovea for one session with `claude --plugin-dir=<clone>`, which writes nothing, and install it with `claude plugin marketplace add`. A command of theirs with the same name keeps the bare name, and Fovea's is `/fovea:name`. Fovea prints the statusline and permission settings for them to paste.
+
+**Plugin limits:**
+- Plugin agents always carry the prefix, so every reference, including `subagent_type`, becomes `fovea:<name>`.
+- Plugin agents ignore `permissionMode`, `hooks` and `mcpServers`.
+- The plugin's `bin/` folder is on the PATH of Claude's Bash tool only, not your shell's.
+
+**Pointer script:**
+- It writes only entries and wrappers that Fovea owns. It never copies prompt text, and it never overwrites a file it didn't write; it reports the clash instead.
+- It records what it wrote, so uninstall removes exactly that. A new command, or a changed wrapper, needs another run.
+- **OpenCode review setup:** it adds `subagent_depth` and an agent allowed to delegate to OpenCode's config. Under the [settings-change rule](workstream-prompts.md#respecting-a-users-existing-setup), it shows the change, waits for your approval, and removes it on uninstall.
 - A wrapper fills in absolute paths, names its source file and its adapter, and passes arguments through. It translates nothing.
-- The installer never overwrites a clashing file. It reports the clash.
+
+**Customizing:** use settings and, once they exist, amendments. For bigger changes, fork Fovea; to rewrite a command, add one with a different name, such as `/my-start`. Fovea has no same-name replacement. Claude's own precedence lets a user's same-named command win, but Fovea neither relies on that nor checks it.
+
+**Fallback:** if bare names stop working, `fovea claude-shims` writes a short `~/.claude/skills/<name>/SKILL.md` per command, each calling `fovea:<name>`. It marks the files it writes and skips, with a warning, any file it didn't write.
+
 - **Aliases:** `/talk` and `/implement` are in M1. The [`aliases` setting](workstream-config.md#providers-git-launch-and-naming) maps a name to a command, and [wrappers don't define aliases](workstream-prompts.md#aliases). How aliases are installed is [open](#open).
-- An edit to a linked or pointed-to file takes effect without reinstalling. A new file, or a changed wrapper, needs another install.
-- **Overrides:** a user's file with the same name replaces the whole Fovea file, and the installer links or points to the winner. Adding or removing one needs another install. Commands, agents and skills can be replaced from the user layer only, because they are installed once per machine; prompt files Fovea reads while running keep [every layer](workstream-config.md#layers). M1 has no `.append.md` and no per-prompt off switch.
-- **OpenCode review setup:** the installer adds `subagent_depth` and an agent allowed to delegate to OpenCode's config. Under the [settings-change rule](workstream-prompts.md#respecting-a-users-existing-setup), it shows the change, waits for your approval, and removes it on uninstall.
-- **Traceability:** a Claude link leads to its source and a wrapper names it. Every Fovea command run reports the install checkout's commit and whether it has local changes.
-- **Before you switch from dotfiles:** develop with a separate `CLAUDE_CONFIG_DIR`, so same-named commands don't clash. The [docs say](https://code.claude.com/docs/en/claude-directory) user files move with it; I haven't tested that.
+- **Traceability:** every Fovea command run reports the clone's commit and whether it has local changes.
 
 ## Missing features
 
@@ -73,11 +102,11 @@ local-review-cycle:
 
 | Case | What happens |
 |---|---|
-| Agent not listed for a command | The installer writes no wrapper or link |
+| Agent not listed for a command | The pointer script writes no wrapper |
 | Required feature missing | The command stops and names it. It never does the work inline instead |
 | Optional feature missing | The command prints a notice, uses the fallback and continues |
 
-Claude's links are per file, so a Claude-only command is simply one that other agents get no wrapper for.
+Claude loads every skill in the plugin, so a Claude-only command is simply one that other agents get no wrapper for.
 
 | Feature | Meaning | Fallback if optional |
 |---|---|---|
@@ -115,7 +144,8 @@ This table covers agent features. Tools such as `git`, `gh` or a Shortcut connec
 
 Static checks, in CI:
 
-- every command in the command list has a source file, and each listed agent gets a wrapper or link;
+- every command in the command list has a source file, and each listed agent other than Claude gets a wrapper;
+- `claude plugin validate` passes;
 - every agent and skill a command refers to exists, followed all the way down;
 - each Claude-only construct they use has a row in each listed agent's adapter, and no row is unused;
 - each wrapper names a source and adapter that exist;
@@ -130,7 +160,7 @@ Every prompt is Markdown, with YAML frontmatter where the table asks for it. Nam
 
 | Kind | Required metadata | Optional metadata | Required content | Lines |
 |---|---|---|---|---|
-| Command | `description`; `argument-hint` if it takes arguments | | purpose, steps, stop and failure cases, report | 150 |
+| Command (a skill) | `name`, `description`; `argument-hint` if it takes arguments | | purpose, steps, stop and failure cases, report | 150 |
 | Agent | `name`, `description`, `tools`, `model` | `skills`, `use_when` (required for reviewers and lenses), `color` | role, inputs, limits on actions, output | 40 |
 | Skill | `name`, `description` | `user-invocable: false` if only preloaded | when it applies, procedure or criteria, output if any | 200 |
 | Hook | in `hooks.yaml`: event, tool match, agents | | script, tests, behavior when the hook fails | |
@@ -139,6 +169,7 @@ Every prompt is Markdown, with YAML frontmatter where the table asks for it. Nam
 
 - Shared prompts hold no personal text, no tracker- or bot-specific text, and no translations for other agents. Provider text goes in [provider modules](workstream-prompts.md#mixed-files).
 - Fixed, repeatable steps go in scripts.
+- A prompt names an agent as `fovea:<name>`, and reaches Fovea's files through `${CLAUDE_PLUGIN_ROOT}` on Claude or the wrapper's path elsewhere. It never hard-codes `~/.claude` or a dotfiles path. An agent doesn't rely on `permissionMode`, `hooks` or `mcpServers`.
 - The [`safety` and `workflow` settings](workstream-config.md#workflow-checks-and-review) shape prompts, and nothing enforces them. How they do so is [open](#open), as are the authoring rules for default fragments, provider modules, kickoff, governor and project-review prompts, and templates.
 - A subagent doesn't ask the user. It ends its report with the full question; the session that started it asks, then resumes it.
 - The line limits warn and never fail. Some current prompts are over them, such as `start.md` at 176 lines.
@@ -149,7 +180,7 @@ The command starts a manager agent, which picks reviewers, starts them, fixes fi
 
 | Agent | How it runs | Gets | Loses |
 |---|---|---|---|
-| Claude | linked command; manager with its skill preloaded | fresh, parallel reviewers; lowest cost | per the docs, the manager can't ask the user, so its questions go through the launching session |
+| Claude | plugin skill; manager with its skill preloaded | fresh, parallel reviewers; lowest cost | per the docs, the manager can't ask the user, so its questions go through the launching session |
 | OpenCode | wrapper and adapter; manager must be a custom agent allowed to delegate, with [`subagent_depth`](https://opencode.ai/docs/config/) 2 or more | fresh reviewers in the background; stops if the setup is missing | about 2.3 times Claude's tokens; Claude model choices; skill preload; per-reviewer tool limits as the adapter is written; direct questions from the manager |
 | Codex | `$local-review-cycle`; manager and reviewers are default agents with no inherited history | fresh reviewers if nesting works (unverified); otherwise it stops | about twice the tokens; model choices; skill preload; per-agent sandbox, so read-only rests on written rules; automatic phase display |
 | agy | wrapper and adapter; agents defined at run time, reviewers without write tools | fresh reviewers without write tools; nesting is documented | at least 1.4 times the tokens; model choices; Claude's phase display |
@@ -227,12 +258,12 @@ Their docs are unchanged.
 
 | Issue | Effect |
 |---|---|
-| [#280 layout](workstream-code-layout.md) | Layout followed; adds `session-rules.md`, `commands.yaml` and `hooks.yaml` |
-| #280 | Claude files are linked, not rendered |
+| [#280 layout](workstream-code-layout.md) | Layout followed; adds `session-rules.md`, `commands.yaml`, `hooks.yaml` and the plugin manifest, and commands move from `assets/commands/` to skills |
+| #280 | Its per-agent rendering step is replaced by [Delivery](#delivery): Claude loads the clone as a plugin, and other agents get pointers and wrappers. You run Fovea from a clone, not a release archive; how its shell tools reach your PATH is [open](#open) |
 | #280 | `/remind` moves into Fovea as a basic M1 command; its [entry-point table](workstream-code-layout.md#what-each-current-entry-point-becomes) leaves it in dotfiles. `/tighten` stays in dotfiles, as it says |
 | #280 | That table's wrapper row omits `dot_codex/skills/` and `dot_gemini/config/skills/`, and it moves `implement.md`, which #288 retires |
-| #280 | Phase 7's override test is met by whole-file replacement. The distribution choice is still open and must give wrappers a stable path |
-| [#282 settings](workstream-config.md#merging-and-validation) | `.append.md`, its ordering rule and `prompts.<name>.enabled` move out of M1; same-name replacement stays, limited to the user layer for commands, agents and skills |
+| #280 | Phase 7's override test is dropped, because Fovea has no same-name replacement. Wrappers get a stable path: the clone |
+| [#282 settings](workstream-config.md#merging-and-validation) | Same-name replacement of prompt files is dropped. `.append.md`, its ordering rule and `prompts.<name>.enabled` move out of M1 |
 | [#288 prompts](workstream-prompts.md#what-a-user-must-be-able-to-do) | Extending and disabling default fragments move out of M1 |
 | #288 | `/tighten` stays in dotfiles, not shipped as a default |
 | #288 | The `cd` guard stays outside Fovea, not shipped with the Claude integration |
@@ -247,6 +278,9 @@ Their docs are unchanged.
 | Where do default fragments and provider modules live, how are they composed and switched by settings, and what are the authoring rules for them, kickoff, governor and project-review prompts, and templates? | Owner |
 | How are command aliases, including a user's own, installed and checked? | Owner |
 | Do the plan gate, adding a directory and leaving a worktree need entries under [Missing features](#missing-features), with fallbacks or notices? | Owner |
-| `CLAUDE_CONFIG_DIR` separates only Claude. How do you test Fovea's OpenCode wrappers while dotfiles owns the same file names? I found no OpenCode setting that moves its folder, and haven't checked agy | The first Fovea delivery ticket |
+| How do you test Fovea's OpenCode and agy wrappers while dotfiles owns the same file names? | The first Fovea delivery ticket |
+| Can the plugin manifest point at `assets/skills/` and `assets/agents/`, or must they sit at the clone's top level? | The first Fovea delivery ticket |
+| How do `fovea` and user-run tools such as `wm` reach your shell PATH: `uv tool install` from the clone, or links? | The first Fovea delivery ticket |
+| Can cloud sessions load the plugin through a repo's `.claude/settings.json`? | Past M1 |
 | What does `/iterate` need and contain? | Its design ticket |
 | Does the [review manager](workstream-prompts.md#inventory-and-classification), written to ask the user directly, fail to on Claude today as the docs imply? | A test when it's ported, under the subagent question rule above |

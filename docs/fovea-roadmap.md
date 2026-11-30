@@ -51,7 +51,8 @@ The [UI milestone](workstream-ui.md#milestones) is done when the list works unde
 | Prompts stay in Claude format, and other agents use adapters | Owner |
 | A prompt change needs static checks plus testing on Claude and OpenCode, at least through M1 | Owner |
 | A command stops when a required agent feature is missing; a missing optional feature raises a notice | Owner |
-| A user's prompt file replaces the Fovea file of the same name; this is the only prompt override in M1, and commands, agents and skills can be replaced from the user layer only | Owner |
+| Claude loads Fovea as a plugin straight from a clone named in `CLAUDE_CODE_PLUGIN_DIRS`; other agents get pointers and wrappers from a script that copies no prompt text ([delivery](workstream-agents.md#delivery)) | Owner |
+| No same-name replacement: users customize through settings and amendments, a fork, or a command with a different name | Owner |
 | The `cd` guard hook stays outside Fovea | [Code layout](workstream-code-layout.md#runtime-and-distribution) |
 | `/tighten` stays in dotfiles | Owner, [code layout](workstream-code-layout.md#what-each-current-entry-point-becomes) |
 | The owner's global `CLAUDE.md` / `AGENTS.md` style preferences keep working: Fovea doesn't stop agents reading them | Owner |
@@ -104,7 +105,7 @@ Until these exist, you start and switch agents with the basic commands or by ask
 |---|---|
 | **`fovea build`**, wanted in the near term: research prior art and tradeoffs, choose Claude-format or neutral source, then compile each in-use agent's prompts and hooks | Owner |
 | With it: reduce adapter overhead, and close gaps in enforcement and guarantees between agents | Owner |
-| Adding to a default prompt with `.append.md`, and turning one off with `prompts.<name>.enabled` ([design](workstream-prompts.md#what-a-user-must-be-able-to-do)) | Owner |
+| Amending a default prompt with `.append.md`, and turning one off with `prompts.<name>.enabled` ([design](workstream-prompts.md#what-a-user-must-be-able-to-do)) | Owner |
 | Command hooks, including the low-priority `chezmoi` deploy after `/finalize` | Owner, [settings](workstream-config.md#later) |
 
 ### Settings
