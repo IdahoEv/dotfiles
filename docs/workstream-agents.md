@@ -122,6 +122,7 @@ Claude loads every skill in the plugin, so a Claude-only command is simply one t
 | `ask-user` | Ask a blocking question | print the full question and end the turn; never assume approval |
 | `background-wait` | Resume when a script ends | say that you must rerun the command |
 | `session-launch` | Start a separate session | print the worktree and kickoff paths |
+| `plan-gate` | A launched session starts in plan mode and can't edit before you approve | the kickoff asks for approval as a blocking question, with a notice that the gate rests on written rules |
 | `session-list` | See other sessions | use worktrees and PRs, and say sessions weren't checked |
 | `session-close` | Close its own session | print how to close it |
 | `phase-display` | Show phase and needs-you in the agent's own UI | Fovea records still update |
@@ -131,7 +132,7 @@ Claude loads every skill in the plugin, so a Claude-only command is simply one t
 | `/governor` | | `session-list`, `phase-display` |
 | `/pick` | | `session-list` |
 | `/groom` | | `ask-user`, `session-launch` |
-| `/start`, `/discuss` | | `session-launch`, `phase-display` |
+| `/start`, `/discuss` | | `session-launch`, `plan-gate`, `phase-display` |
 | `/open-pr` | | `background-wait`, `session-launch`, `phase-display` |
 | `/local-review-cycle` | `subagent`, `nested-subagent` | `parallel-subagents`, `ask-user`, `phase-display` |
 | `/github-review-comments` | `subagent` in automatic mode | `ask-user`, `background-wait`, `phase-display` |
@@ -143,6 +144,8 @@ Claude loads every skill in the plugin, so a Claude-only command is simply one t
 | `/prompt-audit` | `subagent` | |
 
 This table covers agent features. Tools such as `git`, `gh` or a Shortcut connection are checked where a command uses them. [Which agents get which command in M1](fovea-roadmap.md#commands) is in the roadmap.
+
+Adding a directory and leaving a worktree get no entry: the adapters ask you to add a directory, and `/governor` only forbids itself from leaving.
 
 **Limit:** unless a script or hook enforces a stop, it depends on the agent following written instructions.
 
@@ -289,7 +292,6 @@ Their docs are unchanged.
 | Question | Settled by |
 |---|---|
 | How are command aliases, including a user's own, installed and checked? | Owner |
-| Do the plan gate, adding a directory and leaving a worktree need entries under [Missing features](#missing-features), with fallbacks or notices? | Owner |
 | How do you test Fovea's OpenCode and agy wrappers while dotfiles owns the same file names? | The first Fovea delivery ticket |
 | Can the plugin manifest point at `assets/skills/` and `assets/agents/`, or must they sit at the clone's top level? | The first Fovea delivery ticket |
 | How do `fovea` and user-run tools such as `wm` reach your shell PATH: `uv tool install` from the clone, or links? | The first Fovea delivery ticket |
