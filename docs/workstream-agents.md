@@ -27,11 +27,11 @@ These are file sizes divided by four. I didn't measure speed or how closely each
 | Agent | `assets/agents/` | Subfolders such as `pr-reviewers/` become part of a plugin agent's name unless the manifest lists the files |
 | Skill | `assets/skills/<name>/SKILL.md` | With its supporting files |
 | Adapter | `assets/prompts/backends/<agent>.md` | One per agent other than Claude |
-| Session rules | `assets/prompts/session-rules.md` | Loaded by commands and launch prompts |
-| Kickoff, governor and project-review prompts | `assets/prompts/` | As in the [code layout](workstream-code-layout.md#repository-layout); [authoring rules are open](#open) |
-| Template | `assets/templates/` | As in the code layout; [authoring rules are open](#open) |
-| Default fragment | location [open](#open) | #288 [requires](workstream-prompts.md#what-a-user-must-be-able-to-do) each default's prose in a small named file apart from core prompts. Its same-name replacement is dropped, as under [Delivery](#delivery) |
-| Provider module | location [open](#open) | Holds [tracker- and bot-specific text](workstream-prompts.md#mixed-files). Settings such as `tracker.provider` name the provider |
+| Session rules | `assets/prompts/session-rules.md` | Printed by [`fovea prompt`](#how-a-command-gets-its-extra-text) |
+| Kickoff, governor and project-review prompts | `assets/prompts/` | As in the [code layout](workstream-code-layout.md#repository-layout) |
+| Template | `assets/templates/` | As in the code layout |
+| Default fragment | `assets/prompts/defaults/<name>.md` | Only default text that two or more prompts share; other default text stays in its command until amendments arrive. Same-name replacement is dropped, as under [Delivery](#delivery) |
+| Provider module | `assets/prompts/providers/<kind>/<name>.md`, such as `providers/tracker/shortcut.md` | Holds [tracker- and bot-specific text](workstream-prompts.md#mixed-files). Settings such as `tracker.provider` name the provider |
 | Command list | `assets/data/commands.yaml` | The [command registry](workstream-prompts.md#fovea-needs-dotfiles-lacks): aliases, agents, needed features |
 | Hook | code in `src/fovea/`; registration in `assets/data/hooks.yaml` | Claude gets the plugin's hook file; the [pointer script](#delivery) points other agents at Fovea's hooks |
 | Wrapper | not stored | Written by the pointer script in `src/fovea/install/` |
@@ -39,7 +39,11 @@ These are file sizes divided by four. I didn't measure speed or how closely each
 | Global instructions | not shipped | Fovea never edits or hides a user's `CLAUDE.md` or `AGENTS.md` |
 | Project instructions | not shipped | The user's repo owns them; each agent loads its own |
 
-Fovea's core rules reach a session through `session-rules.md`. It is ordinary prompt text, so no agent needs a way to load instructions for Fovea sessions only. A Claude skill finds it through `${CLAUDE_PLUGIN_ROOT}`, which Claude replaces with the clone's path; other agents get the path from their wrapper.
+### How a command gets its extra text
+
+Each command's first step runs `fovea prompt <command>`. It prints, in one go, the session rules, the provider modules its settings choose, any shared fragments, and the settings values the command uses. It works the same on every agent and needs no file paths in the prompt. Later amendments slot in here without changing any command; merging the text ahead of time is [`fovea build`](fovea-roadmap.md#deferred-to-later-milestones).
+
+The cost is one extra tool call per run, and a command stops if `fovea` isn't on the PATH. Because the session rules are ordinary prompt text, no agent needs a way to load instructions for Fovea sessions only. For other files, a Claude skill uses `${CLAUDE_PLUGIN_ROOT}`, which Claude replaces with the clone's path; other agents get the path from their wrapper.
 
 ## Delivery
 
@@ -151,6 +155,7 @@ Static checks, in CI:
 - every agent and skill a command refers to exists, followed all the way down;
 - each Claude-only construct they use has a row in each listed agent's adapter, and no row is unused;
 - each wrapper names a source and adapter that exist;
+- every provider module of one kind has the same headings;
 - metadata has the required fields and no unknown ones;
 - a file over its line limit gets a warning.
 
@@ -167,12 +172,17 @@ Every prompt is Markdown, with YAML frontmatter where the table asks for it. Nam
 | Skill | `name`, `description` | `user-invocable: false` if only preloaded | when it applies, procedure or criteria, output if any | 200 |
 | Hook | in `hooks.yaml`: event, tool match, agents | | script, tests, behavior when the hook fails | |
 | Session rules | none | | only rules every Fovea session needs | 100 |
+| Default fragment | none | | one topic; reads correctly on its own | 40 |
+| Provider module | none | | the headings every module of its kind uses | 80 |
+| Kickoff, governor and project-review prompts | as for a command | | as for a command | 150 |
+| Template | per the [templates doc](workstream-templates.md) | | | |
 | Instruction files | Fovea ships none | | | |
 
 - Shared prompts hold no personal text, no tracker- or bot-specific text, and no translations for other agents. Provider text goes in [provider modules](workstream-prompts.md#mixed-files).
 - Fixed, repeatable steps go in scripts.
 - A prompt names an agent as `fovea:<name>`, and reaches Fovea's files through `${CLAUDE_PLUGIN_ROOT}` on Claude or the wrapper's path elsewhere. It never hard-codes `~/.claude` or a dotfiles path. An agent doesn't rely on `permissionMode`, `hooks` or `mcpServers`.
-- The [`safety` and `workflow` settings](workstream-config.md#workflow-checks-and-review) shape prompts, and nothing enforces them. How they do so is [open](#open), as are the authoring rules for default fragments, provider modules, kickoff, governor and project-review prompts, and templates.
+- The [`safety` and `workflow` settings](workstream-config.md#workflow-checks-and-review) reach a prompt as values printed by `fovea prompt`. Nothing enforces them.
+- Every provider module of one kind uses the same headings, such as fetch ticket, set state and close. A command names the action, never the provider.
 - A subagent doesn't ask the user. It ends its report with the full question; the session that started it asks, then resumes it.
 - The line limits warn and never fail. Some current prompts are over them, such as `start.md` at 176 lines.
 
@@ -271,14 +281,13 @@ Their docs are unchanged.
 | #288 | `/tighten` stays in dotfiles, not shipped as a default |
 | #288 | The `cd` guard stays outside Fovea, not shipped with the Claude integration |
 | #288 | Its local wrapper and adapter rows are settled by [Delivery](#delivery). The cloud adapters (`claude-cloud.md`, `codex.md`) and the Codex kickoff prefix (`lib/codex_workflow.py context`) are not |
-| #288 | It requires this design to support [fragment composition](workstream-prompts.md#effects-on-other-issues); that is [still open](#open) |
+| #288 | Its [fragment composition](workstream-prompts.md#effects-on-other-issues) requirement is met by [`fovea prompt`](#how-a-command-gets-its-extra-text) |
 | #288 | Its unverified point about loading instructions for Fovea sessions only no longer matters: `session-rules.md` is loaded as prompt text |
 
 ## Open
 
 | Question | Settled by |
 |---|---|
-| Where do default fragments and provider modules live, how are they composed and switched by settings, and what are the authoring rules for them, kickoff, governor and project-review prompts, and templates? | Owner |
 | How are command aliases, including a user's own, installed and checked? | Owner |
 | Do the plan gate, adding a directory and leaving a worktree need entries under [Missing features](#missing-features), with fallbacks or notices? | Owner |
 | How do you test Fovea's OpenCode and agy wrappers while dotfiles owns the same file names? | The first Fovea delivery ticket |
