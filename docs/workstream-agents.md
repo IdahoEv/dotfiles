@@ -84,6 +84,8 @@ A reported Claude Code issue says plugin commands, as opposed to skills, keep th
 
 **Customizing:** use settings and, once they exist, amendments. For bigger changes, fork Fovea; to rewrite a command, add one with a different name, such as `/my-start`. Fovea has no same-name replacement. Claude's own precedence lets a user's same-named command win, but Fovea neither relies on that nor checks it.
 
+**Reviewers and lenses:** a repo adds its own in its `.claude/agents/`, such as this repo's `dotfiles-safety` reviewer, and discovery reads them alongside Fovea's. A same-named one doesn't replace Fovea's; to change one, add it under another name. Turning off one of Fovea's waits for the [deferred](fovea-roadmap.md#deferred-to-later-milestones) `prompts.<name>.enabled` setting.
+
 **Fallback:** if bare names stop working, `fovea claude-shims` writes a short `~/.claude/skills/<name>/SKILL.md` per command, each calling `fovea:<name>`. It marks the files it writes and skips, with a warning, any file it didn't write.
 
 - **Aliases:** `/talk` and `/implement` are in M1. The [`aliases` setting](workstream-config.md#providers-git-launch-and-naming) maps a name to a command, and [wrappers don't define aliases](workstream-prompts.md#aliases). How aliases are installed is [open](#open).
@@ -265,6 +267,7 @@ Their docs are unchanged.
 | #280 | Phase 7's override test is dropped, because Fovea has no same-name replacement. Wrappers get a stable path: the clone |
 | [#282 settings](workstream-config.md#merging-and-validation) | Same-name replacement of prompt files is dropped. `.append.md`, its ordering rule and `prompts.<name>.enabled` move out of M1 |
 | [#288 prompts](workstream-prompts.md#what-a-user-must-be-able-to-do) | Extending and disabling default fragments move out of M1 |
+| #288 | Its "replaceable review practice" rows lose same-name replacement: a repo adds reviewers and lenses under new names. #280's "override one file" goes the same way |
 | #288 | `/tighten` stays in dotfiles, not shipped as a default |
 | #288 | The `cd` guard stays outside Fovea, not shipped with the Claude integration |
 | #288 | Its local wrapper and adapter rows are settled by [Delivery](#delivery). The cloud adapters (`claude-cloud.md`, `codex.md`) and the Codex kickoff prefix (`lib/codex_workflow.py context`) are not |
