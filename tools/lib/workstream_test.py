@@ -617,6 +617,11 @@ class CliTests(WorkstreamTestBase):
         rec = workstream.update_phase(repo, plan_reviews=True)
         self.assertEqual(rec.tags, ["L-"])
 
+    def test_name_retag_plan_reviews_uses_target_repo_land_mode(self) -> None:
+        repo = self.make_repo("widgets")
+        self.write("widgets/.start-ticket.conf", "land_mode=local\n")
+        self.assertEqual(workstream.retag_name("[WIP] Is1 x", repo, plan_reviews=True), "[L-] Is1 x")
+
     def test_plan_reviews_pr_land_mode_plans_l_and_g(self) -> None:
         repo = self.make_repo("widgets")
         self.write("widgets/.start-ticket.conf", "land_mode=pr\n")

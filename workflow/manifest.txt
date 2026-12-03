@@ -26,7 +26,7 @@ e58ba09268ecad226484e35b31526330a215559d28104e8bd16338fe3fbe8161  644  dot_claud
 4e5d060da20f8c238568807d1e441b6b6f51065eb3959fc5e6e154dd023f4700  644  dot_claude/commands/governor.md
 ee76f7a16ca1f673afb566ae8ca4ae8b57bca5f52bad5fd3099a001b31f60b61  644  dot_claude/commands/groom.md
 1ad7374ab13385f8487312affce31905d6c01af1256fd6e6c4a6168d168039f8  644  dot_claude/commands/implement.md
-d47a1f59e417ccbb758b7dc2aa3236614a3af00d9f3e1532bfe253ff8bc15346  644  dot_claude/commands/land.md
+89bdd601ec27d69ce31ab7bc9b0db42d193b012668d2e496ddf846305e4b2f89  644  dot_claude/commands/land.md
 aea92a98bed9188f79b921df6337530b891f045989d5db6494bcda4814d7fd09  644  dot_claude/commands/literal_create_plan.md
 a9688e7c6f0c8079a183b2327c4de0364245a3cda23f2cdd4ac94c8a0c64e07d  644  dot_claude/commands/local-review-cycle.md
 6a36834896fc7528510e648b5cfe02e6f76115d2b777af521f9d1f03ca970b73  644  dot_claude/commands/merge.md
@@ -59,7 +59,7 @@ eab0f5075cd7db3dc802b6dfd427c13ff2a6ce3b3045580f3578dd3c8fe19ae3  755  dot_claud
 bddf25616fa63f0ca8ac5b4930003b30deab97b5058a623c8a88320938a8d6a7  644  dot_claude/skills/workflow/SKILL.md
 620422885b927180f9a5aa8be24e988ca6f21dcbefe231b5068a90da1e059d72  644  dot_claude/skills/workflow/delivery.md
 337f1a99f921ac9c485bd1f25a6b9b50393f3898ef9bd793896cfada59e336e3  755  dot_claude/skills/workflow/executable_wf-context.sh
-07664adf1a4e49d2b42bd08b8f5381fe60f20fbb4390f6f8979940f4f2ebf5fc  755  tools/agent-phase.sh
+cecafbcd825c52cb48925df6fccd5f0c445d3fd9ed0e87b1be106a52ecfbe3b4  755  tools/agent-phase.sh
 c8797dce111bbcfcf66eda3d7861ebec5a5629fd48d0f0db49d716c3ab8fd953  755  tools/agy-tmux.sh
 392b86f6854e4e3ffa1dcbd28904afa1c15536a1dea48039be0e3b69a5d35d71  644  tools/bootstrap-linux.sh
 56642e1c7439303b525d6b594ec2420f598feabe330d846e7420d4dad0f0e5d8  644  tools/bootstrap-mac.sh
@@ -71,7 +71,7 @@ d59c000c33d0b22858c5c77d61860ca40d4640cf567ad690386b68a403069722  755  tools/fin
 3f4eccfb3870044bd024e820eb574426ff520ebeee761fb622c1777710e85c2e  644  tools/lib/agy_tmux_dashboard.py
 c65a9d624fbaf3e578e61a3665878270255cbc0c7581174eff5e4e420ae5fc80  644  tools/lib/codex_rpc.py
 b46a5fb41794ce2ac7b79ffdbfc7765c3bb0241fb005be870a7b7198408721f3  644  tools/lib/codex_workflow.py
-76d8d76908a31fe7d82b817d9007efd5e7f4ee4d942e78e849b7ad82c5f66c8e  644  tools/lib/finalize_check.py
+4228f5740ea966883acb605defa64e147169338881d5e0d95e7d2210218fb571  644  tools/lib/finalize_check.py
 d1f5962fbba39c1affb3dae4c7b514ce8b69294a3e59b05a0b2225df9398d9f8  644  tools/lib/finalize_run.py
 c199ef2288c932712b23e714458383cff10c945f32d21ac5ded6ca2fe25e52f0  644  tools/lib/mem_guard.py
 f1fdb71b7615a6e2078d9a8923b9657215f5431fe9605d1d57bf54f874bfc6f7  644  tools/lib/merge_run.py
@@ -80,7 +80,7 @@ f2a76fa675abd9ec93f935a0a9673ea6bbfac857b3ff2db535140c32a166db1e  644  tools/lib
 3cc905bbaf8a45cb980ef6dfb458c57b334e867026f4e21602393c49292fb004  644  tools/lib/pending_actions.py
 c35d14e612032aeb02db2a06ba9770e4b193f42c0c1570a96c0907613d0d959f  644  tools/lib/pr-risk.json
 ac8c0f92f9527fbb17c12a660565f1359150725ea34531f6e556cd0ff056a941  644  tools/lib/pr_body.py
-6370e945bdd87d47a0895b71191daa71af7b5ee112c3196d6b156a5c1e30dc71  644  tools/lib/prune_worktrees.py
+4ba646f592b3b3fc5196b9bbf9b1fa13c52bcc324c8df978f6d6256533e6e998  644  tools/lib/prune_worktrees.py
 0d3c21eccab00c8f4fdce929fe2c239d3cf46d5996270f6e3b4e2276674fe3a4  644  tools/lib/repo-facts.sh
 05e52cb98d285385ac3c4c290b14d70191138c8614002ccf079a57793f81337b  644  tools/lib/repo_facts.py
 d86aa76659afb858f4f235ed3e222d4359072437ad4c817efef4076a4c4ed9e9  644  tools/lib/sibling_worktrees.py
@@ -92,7 +92,7 @@ d6c45d70d96c21971b022ea65a73f2b0fd4af0dd0b8abb524a9fd34cfd7a43df  644  tools/lib
 bdc67f5e5e4a39317822f39d306cff15c4b9eb7b43335d2a656ac68f640bd6ed  644  tools/lib/wf_review_gaps.py
 3c46a31599092ceabb336ccd81b8e9a03631dbd0e8942152e8bbc420a74180fc  644  tools/lib/wf_tokens.py
 3b1a0716083c8f92ab94a60d59ecee59a1716e54cca16dd6cf25f77e2abfe41f  644  tools/lib/wf_usage.py
-39cb2b7f77d665508d543f41a8353aba46a1cf3ae23feaf135b63f01840b7dba  644  tools/lib/workstream.py
+96928ff70e2c5d9908e2c181ca747655362be0234ca33459dbfb3b8dd208f2e5  644  tools/lib/workstream.py
 f6d369e82e99df2b899a4e53f1418bced2ab931851ae6e9ea7603c2460975cbc  755  tools/mcp-notion.sh
 6a1180dd4d342705d243b1f0a8a1ecb59826860e67a7e0de6aa63b232c757cad  755  tools/mem-guard.sh
 1983059031a0f6fa099c539706b0f46edd41fd4aa675016a0ebbb0e126262b7b  755  tools/merge-run.sh

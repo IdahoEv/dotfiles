@@ -472,6 +472,11 @@ class Classify(unittest.TestCase):
     def test_ready_clean_candidate_is_removed(self):
         self.assertEqual(pw.classify(self.ready()), ("remove", "PR #1 merged"))
 
+    def test_local_not_merged_reason_does_not_cite_a_pr(self):
+        reason = pw.classify(self.ready(verdict="not-merged", local=True))[1]
+        self.assertNotIn("PR", reason)
+        self.assertIn("PR", pw.classify(self.ready(verdict="not-merged"))[1])
+
     def test_each_blocker_skips(self):
         cases = {
             "protected": dict(protected="primary worktree"),

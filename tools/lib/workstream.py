@@ -581,9 +581,13 @@ def _split_name(name: str) -> tuple[list[str], str]:
     return tags, rest
 
 
-def retag_name(name: str, **action: Any) -> str:
-    """Apply a transition to a session name that has no workstream record behind it."""
+def retag_name(name: str, dir_: str = ".", **action: Any) -> str:
+    """Apply a transition to a session name that has no workstream record behind it.
+
+    dir_ selects the repo whose config decides the planned review sources."""
     tags, bare = _split_name(name)
+    if action.get("plan_reviews"):
+        action["planned_sources"] = planned_review_sources(dir_)
     prefix = format_phase_tags(WorkstreamRecord(tags=apply_transition(tags, **action)))
     return f"{prefix} {bare}" if prefix else bare
 

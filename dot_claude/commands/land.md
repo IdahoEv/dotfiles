@@ -17,7 +17,9 @@ instead; otherwise follow the numbered steps.
 
 No PR exists, so skip `/merge`. The branch must be committed and reviewed.
 
-1. In the base branch's worktree (find it with `git worktree list`; use `git -C <path>`): `git pull --ff-only`, then `git merge --no-ff <branch>`.
-   On any failure or conflict, run `git merge --abort` if a merge is in progress, report it, and stop.
-2. `git -C <path> push` the base branch, using the base worktree's path, not the feature branch's. This is the one permitted push to the default branch.
-3. Follow `finalize.md` in full, from the branch's own worktree.
+1. Find the base branch's worktree with `git worktree list` and use `git -C <path>` for every command on it.
+   Run `git -C <path> status --porcelain`; if it prints anything, report the changed paths and stop before touching the base worktree.
+2. `git -C <path> pull --ff-only`, then `git -C <path> merge --no-ff <branch>`.
+   On any failure or conflict, run `git -C <path> merge --abort` if a merge is in progress, report it, and stop.
+3. `git -C <path> push origin <base>`, naming the remote and base branch explicitly, with the base worktree's path rather than the feature branch's. This is the one permitted push to the default branch.
+4. Follow `finalize.md` in full, from the branch's own worktree.

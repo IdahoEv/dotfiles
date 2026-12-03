@@ -80,6 +80,10 @@ SKIP_REASONS = {
     "squash-merged": "PR merged but landing could not be proven",
     "unknown": "merge state could not be determined",
 }
+LOCAL_SKIP_REASONS = {
+    **SKIP_REASONS,
+    "not-merged": "branch not merged --no-ff into a pushed origin/<base>",
+}
 
 
 # ---- model ---------------------------------------------------------------------
@@ -110,6 +114,7 @@ class Candidate:
     pr_number: str = ""
     tip: str = ""  # local branch tip the merge proof was computed for
     remote_exists: bool | None = False  # None: lookup failed, state unknown
+    local: bool = False  # land_mode=local: no PR exists, so skip reasons must not cite one
 
 
 @dataclasses.dataclass
@@ -118,6 +123,7 @@ class Context:
     base_branch: str
     session_dirs: list[str] | None
     cwd: str = ""
+    local: bool = False
 
 
 # ---- pure core -------------------------------------------------------------------
@@ -161,7 +167,8 @@ def classify(c: Candidate) -> tuple[str, str]:
     if c.verdict != "ready" and (c.ahead_of_upstream > 0 or c.verdict == "local-commits"):
         return "skip", SKIP_REASONS["local-commits"]
     if c.verdict != "ready":
-        return "skip", SKIP_REASONS.get(c.verdict, SKIP_REASONS["unknown"])
+        reasons = LOCAL_SKIP_REASONS if c.local else SKIP_REASONS
+        return "skip", reasons.get(c.verdict, reasons["unknown"])
     return "remove", c.how
 
 
@@ -253,7 +260,7 @@ def remote_branch_exists(repo: str, branch: str) -> bool | None:
 
 
 def worktree_candidate(w: Worktree, ctx: Context) -> Candidate:
-    c = Candidate(path=w.path, branch=w.branch, locked=w.locked,
+    c = Candidate(path=w.path, branch=w.branch, locked=w.locked, local=ctx.local,
                   detached=w.detached or not w.branch,
                   protected=protected_reason(w, ctx),
                   session=session_state(w.path, ctx.session_dirs))
@@ -272,21 +279,22 @@ def stale_registration(w: Worktree) -> Candidate:
 
 
 def branch_candidate(branch: str, ctx: Context) -> Candidate:
-    c = Candidate(path="", branch=branch)
+    c = Candidate(path="", branch=branch, local=ctx.local)
     c.ahead_of_upstream = ahead_of_upstream(ctx.repo, branch)
     c.verdict, c.pr_number, c.how, c.tip = merge_proof(branch, ctx.repo)
     return c
 
 
 def build_context(repo: str) -> Context:
-    if repo_facts.land_mode(repo) == "local":
+    local = repo_facts.land_mode(repo) == "local"
+    if local:
         # default_branch() can fall through to `gh repo view`; local mode must not.
         base_branch = repo_facts.default_branch_ref(repo).removeprefix("origin/")
     else:
         base_branch = repo_facts.default_branch(repo)
     return Context(repo=repo, base_branch=base_branch,
                    session_dirs=active_session_dirs(),
-                   cwd=os.path.realpath(os.getcwd()))
+                   cwd=os.path.realpath(os.getcwd()), local=local)
 
 
 def find_candidates(repo: str) -> list[Candidate]:
