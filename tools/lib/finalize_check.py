@@ -360,7 +360,15 @@ def local_merged_status(branch: str, base: str, worktree: str) -> tuple[str, str
               f"{tip}..{remote_base}"])
     if r.returncode != 0:
         return "unknown", base_fetch
-    hit = any(tip in line.split()[2:] for line in r.stdout.splitlines())
+    hit = False
+    for line in r.stdout.splitlines():
+        _, first, *others = line.split()
+        # A tip already inside the first parent is a branch with no commits of
+        # its own that a pull-merge swept in, not a merged branch.
+        if tip in others and not _git_ok(worktree, "merge-base", "--is-ancestor",
+                                         tip, first):
+            hit = True
+            break
     return ("yes" if hit else "no"), base_fetch
 
 

@@ -17,7 +17,7 @@ instead; otherwise follow the numbered steps.
 
 No PR exists, so skip `/merge`. The branch must be committed and reviewed.
 
-1. In the base branch's worktree: `git pull --ff-only`, then `git merge --no-ff <branch>`.
+1. In the base branch's worktree (find it with `git worktree list`; use `git -C <path>`): `git pull --ff-only`, then `git merge --no-ff <branch>`.
    On any failure or conflict, run `git merge --abort` if a merge is in progress, report it, and stop.
 2. `git push` the base branch. This is the one permitted push to the default branch.
-3. Follow `finalize.md` in full.
+3. Follow `finalize.md` in full, from the branch's own worktree.

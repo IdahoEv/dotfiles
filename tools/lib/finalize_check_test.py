@@ -298,6 +298,16 @@ class LocalMode(Base):
         self.merge_branch(repo)
         self.assertEqual(self.verdict(fresh)["verdict"], "not-merged")
 
+    def test_fresh_branch_pulled_into_base_is_not_merged(self):
+        repo, wt = self.local_repo()
+        fresh = self.root / "fresh"
+        self.git(repo, "worktree", "add", "-q", "-b", "8-fresh", str(fresh), "main")
+        (repo / "other.txt").write_text("o\n")
+        self.git(repo, "add", "-A")
+        self.git(repo, "commit", "-qm", "other main work")
+        self.merge_branch(repo, "8-fresh")
+        self.assertEqual(self.verdict(fresh)["verdict"], "not-merged")
+
     def test_commits_after_the_merge_are_not_merged(self):
         repo, wt = self.local_repo()
         self.merge_branch(repo)
