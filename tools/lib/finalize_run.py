@@ -110,17 +110,20 @@ def close_github_tickets(f: fc.Facts, closed: list[str]) -> None:
             raise Handoff("ticket-unreadable", f"gh issue view {tid} failed")
         if '"OPEN"' not in r.stdout:
             continue
-        if body is None:
-            pr = run_cmd(["gh", "pr", "view", f.pr_number, "--json", "body",
-                          "--jq", ".body"], cwd=f.worktree)
-            if pr.returncode != 0:
-                raise Handoff("ticket-unreadable", f"gh pr view {f.pr_number} failed")
-            body = pr.stdout
-        if not claims_ticket(body, tid):
-            raise Handoff("unclaimed-ticket",
-                          f"#{tid} is open and PR #{f.pr_number} does not close it")
-        c = run_cmd(["gh", "issue", "close", tid, "--comment",
-                     f"Landed in {f.pr_merge_commit} (PR #{f.pr_number})."],
+        if f.pr_number:
+            if body is None:
+                pr = run_cmd(["gh", "pr", "view", f.pr_number, "--json", "body",
+                              "--jq", ".body"], cwd=f.worktree)
+                if pr.returncode != 0:
+                    raise Handoff("ticket-unreadable", f"gh pr view {f.pr_number} failed")
+                body = pr.stdout
+            if not claims_ticket(body, tid):
+                raise Handoff("unclaimed-ticket",
+                              f"#{tid} is open and PR #{f.pr_number} does not close it")
+            comment = f"Landed in {f.pr_merge_commit} (PR #{f.pr_number})."
+        else:
+            comment = f"Landed on {f.base} (local merge of {f.branch})."
+        c = run_cmd(["gh", "issue", "close", tid, "--comment", comment],
                     cwd=f.worktree)
         if c.returncode != 0:
             raise Handoff("ticket-unreadable", f"gh issue close {tid} failed")
@@ -278,8 +281,10 @@ def run(dir_: str, branch: str, ticket_closed: bool) -> int:
         return hand_off(f, dir_, h.reason, h.detail, done)
 
     stamp_phase("DONE", f.worktree)
+    landed = (f"PR #{f.pr_number}, merged as {f.pr_merge_commit[:7]}"
+              if f.pr_number else f"local merge into {f.base}")
     print(f"Finalized {ticket_ref(f, f.ticket_id) if f.ticket_id else f.branch} "
-          f"(PR #{f.pr_number}, merged as {f.pr_merge_commit[:7]}): {', '.join(parts)}")
+          f"({landed}): {', '.join(parts)}")
     for line in table:
         print(line)
     emit(f, dir_, "ok")

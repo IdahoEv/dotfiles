@@ -20,13 +20,13 @@ ea58bc9b9c8930c9319d82c98da9a91922efbcee227e7b55907f7490632d135a  644  dot_claud
 ba2e0f31de188900a843753131126fc1cfa9ed22a9982ab284440d79be4c6854  644  dot_claude/agents/test-generator.md
 c3c02fec04bfb82a8070f0da0dc957ae81a3ef0727bd2329a8129678a660ece6  644  dot_claude/agents/web-search-researcher.md
 e58ba09268ecad226484e35b31526330a215559d28104e8bd16338fe3fbe8161  644  dot_claude/commands/discuss.md
-8998b38bc79c43a9a0ed46b71cd239544d630001837e917275a7da64231f51c2  644  dot_claude/commands/finalize.md
+42fe1a2690e83c85df415514809c04d03e3a9fccd9da67a4727223f6e1f2f416  644  dot_claude/commands/finalize.md
 30f03e48c2f2bc6cc60d74195f3da6af3d7f868160a11f43daf759611194b83c  644  dot_claude/commands/generate_prd.md
 99c3aad1b6320412e02ee5976923c45cd640447ec228701a40729e3694385b5c  644  dot_claude/commands/github-review-comments.md
 4e5d060da20f8c238568807d1e441b6b6f51065eb3959fc5e6e154dd023f4700  644  dot_claude/commands/governor.md
 ee76f7a16ca1f673afb566ae8ca4ae8b57bca5f52bad5fd3099a001b31f60b61  644  dot_claude/commands/groom.md
 1ad7374ab13385f8487312affce31905d6c01af1256fd6e6c4a6168d168039f8  644  dot_claude/commands/implement.md
-6b68ce8cf80802fc98e64e42a421bfb0f542703e1e922ed6328f2497f87a473a  644  dot_claude/commands/land.md
+89bdd601ec27d69ce31ab7bc9b0db42d193b012668d2e496ddf846305e4b2f89  644  dot_claude/commands/land.md
 aea92a98bed9188f79b921df6337530b891f045989d5db6494bcda4814d7fd09  644  dot_claude/commands/literal_create_plan.md
 a9688e7c6f0c8079a183b2327c4de0364245a3cda23f2cdd4ac94c8a0c64e07d  644  dot_claude/commands/local-review-cycle.md
 6a36834896fc7528510e648b5cfe02e6f76115d2b777af521f9d1f03ca970b73  644  dot_claude/commands/merge.md
@@ -59,7 +59,7 @@ eab0f5075cd7db3dc802b6dfd427c13ff2a6ce3b3045580f3578dd3c8fe19ae3  755  dot_claud
 bddf25616fa63f0ca8ac5b4930003b30deab97b5058a623c8a88320938a8d6a7  644  dot_claude/skills/workflow/SKILL.md
 620422885b927180f9a5aa8be24e988ca6f21dcbefe231b5068a90da1e059d72  644  dot_claude/skills/workflow/delivery.md
 337f1a99f921ac9c485bd1f25a6b9b50393f3898ef9bd793896cfada59e336e3  755  dot_claude/skills/workflow/executable_wf-context.sh
-07664adf1a4e49d2b42bd08b8f5381fe60f20fbb4390f6f8979940f4f2ebf5fc  755  tools/agent-phase.sh
+cecafbcd825c52cb48925df6fccd5f0c445d3fd9ed0e87b1be106a52ecfbe3b4  755  tools/agent-phase.sh
 c8797dce111bbcfcf66eda3d7861ebec5a5629fd48d0f0db49d716c3ab8fd953  755  tools/agy-tmux.sh
 392b86f6854e4e3ffa1dcbd28904afa1c15536a1dea48039be0e3b69a5d35d71  644  tools/bootstrap-linux.sh
 56642e1c7439303b525d6b594ec2420f598feabe330d846e7420d4dad0f0e5d8  644  tools/bootstrap-mac.sh
@@ -71,8 +71,8 @@ d59c000c33d0b22858c5c77d61860ca40d4640cf567ad690386b68a403069722  755  tools/fin
 3f4eccfb3870044bd024e820eb574426ff520ebeee761fb622c1777710e85c2e  644  tools/lib/agy_tmux_dashboard.py
 c65a9d624fbaf3e578e61a3665878270255cbc0c7581174eff5e4e420ae5fc80  644  tools/lib/codex_rpc.py
 b46a5fb41794ce2ac7b79ffdbfc7765c3bb0241fb005be870a7b7198408721f3  644  tools/lib/codex_workflow.py
-e0550f7d295223d78b4ac2079d5e0deaba60e215d270b748c990c78af238261c  644  tools/lib/finalize_check.py
-c7ff5c7023983bd54b0ca320559948ea4f1957b6c3aa0c2b897e20e20210f57b  644  tools/lib/finalize_run.py
+4228f5740ea966883acb605defa64e147169338881d5e0d95e7d2210218fb571  644  tools/lib/finalize_check.py
+d1f5962fbba39c1affb3dae4c7b514ce8b69294a3e59b05a0b2225df9398d9f8  644  tools/lib/finalize_run.py
 c199ef2288c932712b23e714458383cff10c945f32d21ac5ded6ca2fe25e52f0  644  tools/lib/mem_guard.py
 f1fdb71b7615a6e2078d9a8923b9657215f5431fe9605d1d57bf54f874bfc6f7  644  tools/lib/merge_run.py
 f2a76fa675abd9ec93f935a0a9673ea6bbfac857b3ff2db535140c32a166db1e  644  tools/lib/model-pricing.json
@@ -80,9 +80,9 @@ f2a76fa675abd9ec93f935a0a9673ea6bbfac857b3ff2db535140c32a166db1e  644  tools/lib
 3cc905bbaf8a45cb980ef6dfb458c57b334e867026f4e21602393c49292fb004  644  tools/lib/pending_actions.py
 c35d14e612032aeb02db2a06ba9770e4b193f42c0c1570a96c0907613d0d959f  644  tools/lib/pr-risk.json
 ac8c0f92f9527fbb17c12a660565f1359150725ea34531f6e556cd0ff056a941  644  tools/lib/pr_body.py
-1bc8ae879a58b0dcb5f3f87a0fd97558202396e98decc72d907238eaa03b449c  644  tools/lib/prune_worktrees.py
+4ba646f592b3b3fc5196b9bbf9b1fa13c52bcc324c8df978f6d6256533e6e998  644  tools/lib/prune_worktrees.py
 0d3c21eccab00c8f4fdce929fe2c239d3cf46d5996270f6e3b4e2276674fe3a4  644  tools/lib/repo-facts.sh
-334371438275f25687272f178618bc62cc65988e6bf704f591f7c59e194e3460  644  tools/lib/repo_facts.py
+05e52cb98d285385ac3c4c290b14d70191138c8614002ccf079a57793f81337b  644  tools/lib/repo_facts.py
 d86aa76659afb858f4f235ed3e222d4359072437ad4c817efef4076a4c4ed9e9  644  tools/lib/sibling_worktrees.py
 74c1d1f36d094e4b4dfdce218150cd554b6e68dbf95b6f8345994337e96d4e0c  644  tools/lib/sync_gate.py
 9bfd06c282f218a6b27b13864a52149be19a3bd4967dd64f05cd2dafd83208f3  644  tools/lib/sync_run.py
@@ -92,7 +92,7 @@ d6c45d70d96c21971b022ea65a73f2b0fd4af0dd0b8abb524a9fd34cfd7a43df  644  tools/lib
 bdc67f5e5e4a39317822f39d306cff15c4b9eb7b43335d2a656ac68f640bd6ed  644  tools/lib/wf_review_gaps.py
 3c46a31599092ceabb336ccd81b8e9a03631dbd0e8942152e8bbc420a74180fc  644  tools/lib/wf_tokens.py
 3b1a0716083c8f92ab94a60d59ecee59a1716e54cca16dd6cf25f77e2abfe41f  644  tools/lib/wf_usage.py
-1ef2c43567d64d4cf2141cfdacbb1dc03bf0dd542a98696128254f8e68f1ff98  644  tools/lib/workstream.py
+96928ff70e2c5d9908e2c181ca747655362be0234ca33459dbfb3b8dd208f2e5  644  tools/lib/workstream.py
 f6d369e82e99df2b899a4e53f1418bced2ab931851ae6e9ea7603c2460975cbc  755  tools/mcp-notion.sh
 6a1180dd4d342705d243b1f0a8a1ecb59826860e67a7e0de6aa63b232c757cad  755  tools/mem-guard.sh
 1983059031a0f6fa099c539706b0f46edd41fd4aa675016a0ebbb0e126262b7b  755  tools/merge-run.sh
@@ -106,7 +106,7 @@ dc55a6a27785e8576b61964aeefb66b3e419c24bcb46ee280a2f8463befb450a  755  tools/pen
 f6ec970038d77efb2159bd5818cb7fc4cbd72ceddfe0bcbc353d3a6f51061850  644  tools/project-colors
 b127c521bc0b7fd59034739990ec1010f5e929f1584a5fe5ff39746ccb390361  644  tools/project-config-templates/governor.md
 58fa296192189b0af137d7c969a66efe560af9f5459e9a6efe2a8b68fd7154ee  644  tools/project-config-templates/project-review.md
-95fb55e2f13aca1099ec5d010aa480bb23a338b25e1cf14cee00063d02d15e76  644  tools/project-config-templates/start-ticket.conf
+0d0e6e3c19e0bec6391eefb8f8a5994e12a07d5f3e6d3a6848bfc74c0f81e004  644  tools/project-config-templates/start-ticket.conf
 9a5f4342274b648ff05f5f4c4505a62e8118968ab4f9890dfed2701d3c2f86b0  755  tools/project-config.sh
 22ff0c3f5aac3e20fa3fc917c794fcd6bd3cc70529ea6195f55d6fb9b73549e0  755  tools/project-review-apply.sh
 145dee9f2040976204280f67d6afbee07dbbc9c808d89e2e3e8902cc6edb58f4  755  tools/project-review-config.sh

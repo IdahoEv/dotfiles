@@ -105,6 +105,20 @@ class Run(Base):
         self.assertFalse(wt.exists())
         self.assertNotIn("7-feature", self.branches())
 
+    def test_local_merge_without_pr_closes_ticket_and_removes_checkout(self):
+        (self.repo / ".start-ticket.conf").write_text("land_mode=local\n")
+        wt = self.worktree("7-feature")
+        self.merge_into_main("7-feature")
+        r = self.finalize(wt)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Finalized #7", r.stdout)
+        self.assertIn("ticket closed", r.stdout)
+        self.assertNotIn("PR #", r.stdout)
+        self.assertIn("issue close 7 --comment Landed on main", self.gh_calls())
+        self.assertNotIn("pr ", self.gh_calls())
+        self.assertFalse(wt.exists())
+        self.assertNotIn("7-feature", self.branches())
+
     def test_already_closed_ticket_is_not_closed_again(self):
         wt = self.merged_branch("7-feature")
         self.set_issue(7, "CLOSED")

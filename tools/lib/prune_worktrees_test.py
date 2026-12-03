@@ -297,6 +297,24 @@ class Removal(Base):
         self.assertFalse(wt.exists())
         self.assertNotIn("feature-a", self.branches())
 
+    def test_local_mode_removes_no_ff_merged_worktree_and_keeps_fresh(self):
+        (self.repo / ".start-ticket.conf").write_text("land_mode=local\n")
+        merged = self.worktree("feature-m")
+        fresh = self.root / "feature-f"
+        self.git(self.repo, "worktree", "add", "-q", "-b", "feature-f", str(fresh), "main")
+        self.merge_into_main("feature-m")
+        self.out("--yes")
+        self.assertFalse(merged.exists())
+        self.assertNotIn("feature-m", self.branches())
+        self.assertTrue(fresh.is_dir())
+        self.assertIn("feature-f", self.branches())
+
+    def test_pr_mode_ignores_local_merge_without_pr(self):
+        merged = self.worktree("feature-m")
+        self.merge_into_main("feature-m")
+        self.out("--yes")
+        self.assertTrue(merged.is_dir())
+
     def test_yes_removes_squash_merged_branch_after_pr_proof(self):
         wt = self.merged_branch("feature-b", squash=True)
         self.out("--yes")
@@ -453,6 +471,11 @@ class Classify(unittest.TestCase):
 
     def test_ready_clean_candidate_is_removed(self):
         self.assertEqual(pw.classify(self.ready()), ("remove", "PR #1 merged"))
+
+    def test_local_not_merged_reason_does_not_cite_a_pr(self):
+        reason = pw.classify(self.ready(verdict="not-merged", local=True))[1]
+        self.assertNotIn("PR", reason)
+        self.assertIn("PR", pw.classify(self.ready(verdict="not-merged"))[1])
 
     def test_each_blocker_skips(self):
         cases = {
