@@ -201,7 +201,7 @@ def merge_proof(branch: str, wt: str) -> tuple[str, str, str, str]:
     """(verdict, pr_number, how, tip): finalize-check's ladder for one branch."""
     local = repo_facts.land_mode(wt) == "local"
     pr = fc.PrFacts() if local else fc.gh_pr_facts(wt, branch)
-    base, source = fc.resolve_base(pr.base, wt, wt)
+    base, source = fc.resolve_base(pr.base, wt, wt, local_only=local)
     merged, fetch = (fc.local_merged_status if local else fc.merged_status)(branch, base, wt)
     head = _git(wt, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
     landed = fc.merge_commit_landed(pr.merge_commit, base, wt)

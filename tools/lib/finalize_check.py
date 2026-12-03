@@ -289,16 +289,23 @@ def gh_pr_facts(worktree: str, branch: str) -> PrFacts:
 
 # ---- base branch and ancestry ---------------------------------------------------
 
-def resolve_base(pr_base: str, dir_: str, worktree: str) -> tuple[str, str]:
+def resolve_base(pr_base: str, dir_: str, worktree: str,
+                 local_only: bool = False) -> tuple[str, str]:
     """(base, base_source): the PR's OWN base wins over origin's default.
 
     Every ancestry test asks "did this land on <base>", and for a stacked PR
     or one targeting a release branch the honest answer is about the branch
     the PR actually merged into. With base=<default> a PR merged into
     release/1.0 looks exactly like `not-on-base` — the hardest stop, fired on
-    work that landed correctly."""
+    work that landed correctly.
+
+    local_only (land_mode=local) never reaches the network or a host CLI: the
+    default comes from origin/HEAD or probed remote refs only."""
     if pr_base:
         base, source = pr_base, "pr"
+    elif local_only:
+        base = repo_facts.default_branch_ref(dir_).removeprefix("origin/")
+        source = "default"
     else:
         base, source = repo_facts.default_branch(dir_), "default"
     if source == "pr":
@@ -627,7 +634,8 @@ def collect_facts(branch: str, dir_: str) -> Facts:
     ticket_id = repo_facts.ticket_from_branch(branch, worktree)
     mode = repo_facts.land_mode(worktree)
     pr = PrFacts() if mode == "local" else gh_pr_facts(worktree, branch)
-    base, base_source = resolve_base(pr.base, dir_, worktree)
+    base, base_source = resolve_base(pr.base, dir_, worktree,
+                                     local_only=mode == "local")
     status = local_merged_status if mode == "local" else merged_status
     merged, base_fetch = status(branch, base, worktree)
     head_oid = _git(worktree, "rev-parse", "--verify", "--quiet",
