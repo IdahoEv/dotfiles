@@ -279,7 +279,12 @@ def branch_candidate(branch: str, ctx: Context) -> Candidate:
 
 
 def build_context(repo: str) -> Context:
-    return Context(repo=repo, base_branch=repo_facts.default_branch(repo),
+    if repo_facts.land_mode(repo) == "local":
+        # default_branch() can fall through to `gh repo view`; local mode must not.
+        base_branch = repo_facts.default_branch_ref(repo).removeprefix("origin/")
+    else:
+        base_branch = repo_facts.default_branch(repo)
+    return Context(repo=repo, base_branch=base_branch,
                    session_dirs=active_session_dirs(),
                    cwd=os.path.realpath(os.getcwd()))
 
