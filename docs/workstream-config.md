@@ -160,6 +160,7 @@ The `safety` and `workflow` booleans shape prompts. Nothing enforces them.
 | `git.sync_method` | `merge`, `rebase` | `merge` | URPW | `rebase` |
 | `git.merge_method` | `merge`, `squash`, `rebase` | repo's allowed method | URPW | `squash` |
 | `git.prune_force_delete` | bool | false | UP | `true` |
+| `git.land_mode` | `pr`, `local` | `pr` | P | `local` |
 | `worktree.sync` | map of path to `link`, `copy`, `off`, or `{copy, exclude}` | [built-in links](#built-in-worktree-links) | URP | `{".env": link}` |
 | `project.color` | one of 8 colors | unset | URP | `green` |
 | `naming.base` | template | `"{key} {desc}"` | URPW | `"{key}: {desc}"` |
@@ -218,7 +219,7 @@ Fovea reads no dotfiles settings at runtime. You convert your files once. Dotfil
 | `provider`, `openpr_provider` | `tracker.provider`, `forge.provider` |
 | `shortcut_in_progress_state` | `tracker.shortcut.in_progress_state` |
 | `launcher`, `START_TICKET_LAUNCHER` | `launch.launcher` |
-| `sync_method`, `merge_method`, `prune_force_delete` | `git.*` |
+| `sync_method`, `merge_method`, `land_mode`, `prune_force_delete` | `git.*` |
 | `design_gate` | `workflow.design_gate` |
 | `color`, `tools/project-colors`, `SESSION_LABEL_COLORS_FILE` | `project.color`; the other two retire |
 | `review_max_rounds`, `REVIEW_UNATTENDED_MAX` | `reviews.<name>.max_rounds`; variable retires |

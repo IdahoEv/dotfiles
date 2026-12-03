@@ -19,7 +19,7 @@ disposal of this session. Act on the exit code:
 - **0** — done. Relay the printed line (and the reload table, if any) and stop. Write
   no report.
 - **2** — `stopped=<verdict>`: nothing was touched. Relay why (`no-pr`/`not-merged`:
-  nothing to finalize yet, naming `pr_open_other` if set; `local-commits`: work the PR
+  nothing to finalize yet, naming `pr_open_other` if set; with `land_mode=local`, `not-merged` means the branch is not yet merged `--no-ff` into a pushed `origin/<base>`; `local-commits`: work the PR
   never contained, show `git log <pr_head_oid>..HEAD`; `not-on-base`: the base was
   rewritten or the merge reverted, report `pr_merge_commit` and `base`). Delete nothing.
 - **3** — `handoff=<reason>`: the script printed `detail=`, `done=` (steps already

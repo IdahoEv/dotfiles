@@ -609,6 +609,22 @@ class CliTests(WorkstreamTestBase):
         )
         self.assertEqual(r.stdout.strip(), "Is160-invoice-totals")
 
+    def test_plan_reviews_local_land_mode_plans_only_l(self) -> None:
+        repo = self.make_repo("widgets")
+        self.write("widgets/.start-ticket.conf", "land_mode=local\n")
+        workstream.init_ticket_record(
+            repo, provider="github", tickets=[{"id": "294"}], title="Local", tags=["WIP"])
+        rec = workstream.update_phase(repo, plan_reviews=True)
+        self.assertEqual(rec.tags, ["L-"])
+
+    def test_plan_reviews_pr_land_mode_plans_l_and_g(self) -> None:
+        repo = self.make_repo("widgets")
+        self.write("widgets/.start-ticket.conf", "land_mode=pr\n")
+        workstream.init_ticket_record(
+            repo, provider="github", tickets=[{"id": "294"}], title="Pr", tags=["WIP"])
+        rec = workstream.update_phase(repo, plan_reviews=True)
+        self.assertEqual(rec.tags, ["L-", "G-"])
+
     def test_phase_transitions_and_persistence(self) -> None:
         repo = self.make_repo("widgets")
         workstream.init_ticket_record(

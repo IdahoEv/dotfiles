@@ -199,9 +199,10 @@ def session_state(path: str, session_dirs: list[str] | None) -> str:
 
 def merge_proof(branch: str, wt: str) -> tuple[str, str, str, str]:
     """(verdict, pr_number, how, tip): finalize-check's ladder for one branch."""
-    pr = fc.gh_pr_facts(wt, branch)
+    local = repo_facts.land_mode(wt) == "local"
+    pr = fc.PrFacts() if local else fc.gh_pr_facts(wt, branch)
     base, source = fc.resolve_base(pr.base, wt, wt)
-    merged, fetch = fc.merged_status(branch, base, wt)
+    merged, fetch = (fc.local_merged_status if local else fc.merged_status)(branch, base, wt)
     head = _git(wt, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
     landed = fc.merge_commit_landed(pr.merge_commit, base, wt)
     shallow = _git(wt, "rev-parse", "--is-shallow-repository") == "true"
@@ -214,10 +215,12 @@ def merge_proof(branch: str, wt: str) -> tuple[str, str, str, str]:
         local_commits_in_base=fc.local_commits_in_base_status(
             head, matches, base, wt, pr.head_oid),
         merge_commit_landed=landed, base_fetch=fetch,
-        shallow="yes" if shallow else "no",
+        shallow="yes" if shallow else "no", land_mode="local" if local else "pr",
     )
     verdict = fc.choose_verdict(facts)
-    if merged == "yes":
+    if local:
+        how = f"branch merged --no-ff into origin/{base}"
+    elif merged == "yes":
         how = f"PR #{pr.number} merged; branch is on origin/{base}"
     else:
         how = f"PR #{pr.number} squash/rebase-merged into {base}"

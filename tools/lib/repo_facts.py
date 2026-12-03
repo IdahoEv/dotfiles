@@ -514,6 +514,11 @@ def conf_get(key: str, dir_: str = ".") -> str | None:
     return res[0] if res is not None else None
 
 
+def land_mode(dir_: str = ".") -> str:
+    """'local' when the repo merges branches itself instead of through PRs; else 'pr'."""
+    return "local" if conf_get("land_mode", dir_) == "local" else "pr"
+
+
 def find_doc(name: str, dir_: str = ".") -> tuple[str, str] | None:
     """Whole-file docs (governor.md, kickoff-preamble.md): the repo's
     .claude/<name> if present, else the overlay's <name> (or claude/<name>).

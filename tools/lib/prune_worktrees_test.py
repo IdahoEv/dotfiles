@@ -297,6 +297,24 @@ class Removal(Base):
         self.assertFalse(wt.exists())
         self.assertNotIn("feature-a", self.branches())
 
+    def test_local_mode_removes_no_ff_merged_worktree_and_keeps_fresh(self):
+        (self.repo / ".start-ticket.conf").write_text("land_mode=local\n")
+        merged = self.worktree("feature-m")
+        fresh = self.root / "feature-f"
+        self.git(self.repo, "worktree", "add", "-q", "-b", "feature-f", str(fresh), "main")
+        self.merge_into_main("feature-m")
+        self.out("--yes")
+        self.assertFalse(merged.exists())
+        self.assertNotIn("feature-m", self.branches())
+        self.assertTrue(fresh.is_dir())
+        self.assertIn("feature-f", self.branches())
+
+    def test_pr_mode_ignores_local_merge_without_pr(self):
+        merged = self.worktree("feature-m")
+        self.merge_into_main("feature-m")
+        self.out("--yes")
+        self.assertTrue(merged.is_dir())
+
     def test_yes_removes_squash_merged_branch_after_pr_proof(self):
         wt = self.merged_branch("feature-b", squash=True)
         self.out("--yes")

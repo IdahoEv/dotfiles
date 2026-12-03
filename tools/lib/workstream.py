@@ -406,8 +406,10 @@ def format_phase_tags(record: WorkstreamRecord, *, include_attn: bool = True) ->
     return "".join(out)
 
 
-def planned_review_sources() -> list[str]:
-    """L always; G unless this machine is local-review-only; H never. A settings layer will replace this."""
+def planned_review_sources(dir_: str = ".") -> list[str]:
+    """L always; G unless this repo lands locally or this machine is local-review-only; H never."""
+    if repo_facts.land_mode(dir_) == "local":
+        return ["L"]
     flag = os.path.join(os.path.expanduser("~"), ".config", "local-review-only")
     return ["L"] if os.path.exists(flag) else ["L", "G"]
 
@@ -440,6 +442,7 @@ def apply_transition(
     ok: bool = False,
     plan_reviews: bool = False,
     review: tuple[str, str, bool] | None = None,
+    planned_sources: list[str] | None = None,
 ) -> list[str]:
     """Apply one tag transition and return the canonical tag list.
 
@@ -481,7 +484,7 @@ def apply_transition(
         has_pr = True
     elif plan_reviews:
         stage = None
-        for src in planned_review_sources():
+        for src in planned_sources or planned_review_sources():
             reviews.setdefault(src, (0, "planned"))
     elif review is not None:
         src, rnd, accepted = review
@@ -545,6 +548,7 @@ def update_phase(
         new_tags = apply_transition(
             rec.tags, phase=phase, pr=pr, clear=clear, attn=attn, ok=ok,
             plan_reviews=plan_reviews, review=review,
+            planned_sources=planned_review_sources(root) if plan_reviews else None,
         )
         if new_tags != rec.tags:
             rec.tags = new_tags
