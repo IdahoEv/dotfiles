@@ -305,7 +305,10 @@ class LocalMode(Base):
         (repo / "other.txt").write_text("o\n")
         self.git(repo, "add", "-A")
         self.git(repo, "commit", "-qm", "other main work")
-        self.merge_branch(repo, "8-fresh")
+        merge = self.git(repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD",
+                         "-p", "8-fresh", "-m", "pull-merge")
+        self.git(repo, "reset", "-q", "--hard", merge)
+        self.git(repo, "push", "-q", "origin", "main")
         self.assertEqual(self.verdict(fresh)["verdict"], "not-merged")
 
     def test_commits_after_the_merge_are_not_merged(self):
