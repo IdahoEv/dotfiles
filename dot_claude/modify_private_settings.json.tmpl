@@ -17,6 +17,7 @@ Notable exclusions (left to each machine / fireworks):
   - "model" (fireworks owns model routing on the work machine)
   - installMethod, enabledMcpjsonServers, disabledMcpjsonServers
     (machine-local state)
+  - enabledPlugins."slack@claude-plugins-official" (toggled per machine)
 
 Workflow: edit MANAGED here, review with
   chezmoi diff ~/.claude/settings.json
@@ -318,8 +319,7 @@ MANAGED = json.loads(r"""
     "refreshInterval": 5
   },
   "enabledPlugins": {
-    "claude-notifications-go@claude-notifications-go": true,
-    "slack@claude-plugins-official": true
+    "claude-notifications-go@claude-notifications-go": true
   },
   "extraKnownMarketplaces": {
     "claude-notifications-go": {
