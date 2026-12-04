@@ -30,6 +30,7 @@ KEYS = [
     "local_commits_in_base", "merged", "merge_commit_landed", "base_fetch", "shallow", "tracking_refspec",
     "base_worktree", "worktree", "verdict", "agent_phase", "dotfiles_repo",
     "deploy_root", "deploy_branch", "deploy_dirty_files", "deploy_pull_rebase",
+    "land_mode",
 ]
 
 # Unfetchable by construction: no fixture ever contains it.
@@ -258,6 +259,72 @@ class PrQuery(Base):
         self.assertEqual(f["agent_phase"], "")
 
 
+class LocalMode(Base):
+    """land_mode=local: no gh; landed means the tip is a non-first parent of a
+    merge commit on origin/<base>."""
+
+    def local_repo(self):
+        repo, wt = self.repo_with_wt()
+        (repo / ".start-ticket.conf").write_text("land_mode=local\n")
+        self.env["GH_STUB_RC"] = "99"  # any gh call would turn the verdict `unknown`
+        return repo, wt
+
+    def verdict(self, wt):
+        return self.facts(self.run_check("--dir", str(wt)))
+
+    def test_no_ff_merge_pushed_to_origin_is_ready(self):
+        repo, wt = self.local_repo()
+        self.merge_branch(repo)
+        f = self.verdict(wt)
+        self.assertEqual(f["verdict"], "ready")
+        self.assertEqual(f["agent_phase"], "MERGED")
+        self.assertEqual(f["land_mode"], "local")
+        self.assertEqual(f["pr_number"], "")
+
+    def test_unmerged_branch_is_not_merged(self):
+        repo, wt = self.local_repo()
+        self.assertEqual(self.verdict(wt)["verdict"], "not-merged")
+
+    def test_fresh_branch_is_not_merged(self):
+        repo, wt = self.local_repo()
+        fresh = self.root / "fresh"
+        self.git(repo, "worktree", "add", "-q", "-b", "8-fresh", str(fresh), "main")
+        self.assertEqual(self.verdict(fresh)["verdict"], "not-merged")
+
+    def test_fresh_branch_after_unrelated_merge_is_not_merged(self):
+        repo, wt = self.local_repo()
+        fresh = self.root / "fresh"
+        self.git(repo, "worktree", "add", "-q", "-b", "8-fresh", str(fresh), "main")
+        self.merge_branch(repo)
+        self.assertEqual(self.verdict(fresh)["verdict"], "not-merged")
+
+    def test_fresh_branch_pulled_into_base_is_not_merged(self):
+        repo, wt = self.local_repo()
+        fresh = self.root / "fresh"
+        self.git(repo, "worktree", "add", "-q", "-b", "8-fresh", str(fresh), "main")
+        (repo / "other.txt").write_text("o\n")
+        self.git(repo, "add", "-A")
+        self.git(repo, "commit", "-qm", "other main work")
+        merge = self.git(repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD",
+                         "-p", "8-fresh", "-m", "pull-merge")
+        self.git(repo, "reset", "-q", "--hard", merge)
+        self.git(repo, "push", "-q", "origin", "main")
+        self.assertEqual(self.verdict(fresh)["verdict"], "not-merged")
+
+    def test_commits_after_the_merge_are_not_merged(self):
+        repo, wt = self.local_repo()
+        self.merge_branch(repo)
+        (wt / "later.txt").write_text("l\n")
+        self.git(wt, "add", "-A")
+        self.git(wt, "commit", "-qm", "later")
+        self.assertEqual(self.verdict(wt)["verdict"], "not-merged")
+
+    def test_merge_not_pushed_is_not_merged(self):
+        repo, wt = self.local_repo()
+        self.git(repo, "merge", "--no-ff", "-m", "m", "7-first-ticket")
+        self.assertEqual(self.verdict(wt)["verdict"], "not-merged")
+
+
 class Verdicts(Base):
 
     def test_open_pr_not_merged(self):
@@ -292,6 +359,7 @@ class Verdicts(Base):
             "worktree": str(wt), "verdict": "ready", "agent_phase": "MERGED",
             "dotfiles_repo": "no", "deploy_root": "", "deploy_branch": "",
             "deploy_dirty_files": "", "deploy_pull_rebase": "",
+            "land_mode": "pr",
         })
 
     def test_squash_merged_provable_is_ready(self):

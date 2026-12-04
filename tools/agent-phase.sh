@@ -193,7 +193,7 @@ command -v python3 >/dev/null || exit 0
 # daemon rewrites this same file on every status change, and a partial write
 # would corrupt a session's state, not just its label. jq isn't guaranteed
 # present; python3 ships with macOS.
-PHASE="$phase" ACTION="$action" SRC="$src" ROUND="$round" ACCEPTED="$accepted" WS_ROW="$ws_row" \
+PHASE="$phase" ACTION="$action" SRC="$src" ROUND="$round" ACCEPTED="$accepted" WS_ROW="$ws_row" TARGET_DIR="$dir" \
   LIB_DIR="$SCRIPT_DIR/lib" python3 - "$state_file" <<'PY'
 import json, os, sys, tempfile
 
@@ -229,7 +229,7 @@ else:
         "set": dict(phase=os.environ["PHASE"]),
     }[action]
     try:
-        new = workstream.retag_name(name, **kw)
+        new = workstream.retag_name(name, os.environ["TARGET_DIR"], **kw)
     except ValueError:
         sys.exit(0)
 if new == name:

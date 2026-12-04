@@ -9,7 +9,7 @@ model to work out command-by-command: which ticket does this branch belong
 to, is there a PR, did it merge, did it actually land on the base branch,
 are there local commits the PR never saw, and where is the base worktree.
 
-Stdout is 29 key=value lines, one per fact, in the order of the Facts
+Stdout is 30 key=value lines, one per fact, in the order of the Facts
 fields; `verdict` is the one-line summary a caller branches on. Exit 0
 whenever the repo could be inspected (read `verdict`, not $?) and 1 only on
 usage/precondition errors. Makes NO changes: no pushes, no deletes, no
@@ -106,6 +106,11 @@ HELP = """# finalize-check.sh — read-only post-merge verification for a featur
 #   deploy_pull_rebase=true|false
 #                               (dotfiles only; false means the internal pull
 #                               makes merge commits — offer the config fix)
+#   land_mode=pr|local         (`local`: the repo merges branches itself, set by
+#                               land_mode=local in start-ticket.conf; no gh call,
+#                               `ready` means the branch tip is a non-first
+#                               parent of a merge on a fresh, non-shallow
+#                               origin/<base>, else `not-merged`)
 #   verdict=ready|not-merged|no-pr|local-commits|squash-merged|not-on-base|
 #           unknown
 #   agent_phase=MERGED|         the agent-view phase this verdict implies, for
@@ -169,7 +174,7 @@ def _canon(path: str) -> str:
 
 @dataclasses.dataclass
 class Facts:
-    """The 29 output values, in output order (render pairs them with KEYS)."""
+    """The 30 output values, in output order (render pairs them with KEYS)."""
 
     branch: str
     ticket_id: str
@@ -200,6 +205,7 @@ class Facts:
     deploy_branch: str
     deploy_dirty_files: str
     deploy_pull_rebase: str
+    land_mode: str
 
 
 KEYS = tuple(f.name for f in dataclasses.fields(Facts))
@@ -283,16 +289,23 @@ def gh_pr_facts(worktree: str, branch: str) -> PrFacts:
 
 # ---- base branch and ancestry ---------------------------------------------------
 
-def resolve_base(pr_base: str, dir_: str, worktree: str) -> tuple[str, str]:
+def resolve_base(pr_base: str, dir_: str, worktree: str,
+                 local_only: bool = False) -> tuple[str, str]:
     """(base, base_source): the PR's OWN base wins over origin's default.
 
     Every ancestry test asks "did this land on <base>", and for a stacked PR
     or one targeting a release branch the honest answer is about the branch
     the PR actually merged into. With base=<default> a PR merged into
     release/1.0 looks exactly like `not-on-base` — the hardest stop, fired on
-    work that landed correctly."""
+    work that landed correctly.
+
+    local_only (land_mode=local) never reaches the network or a host CLI: the
+    default comes from origin/HEAD or probed remote refs only."""
     if pr_base:
         base, source = pr_base, "pr"
+    elif local_only:
+        base = repo_facts.default_branch_ref(dir_).removeprefix("origin/")
+        source = "default"
     else:
         base, source = repo_facts.default_branch(dir_), "default"
     if source == "pr":
@@ -334,6 +347,36 @@ def merged_status(branch: str, base: str, worktree: str) -> tuple[str, str]:
     ok = _git_ok(worktree, "merge-base", "--is-ancestor",
                  f"refs/heads/{branch}", remote_base)
     return ("yes" if ok else "no"), base_fetch
+
+
+def local_merged_status(branch: str, base: str, worktree: str) -> tuple[str, str]:
+    """(merged, base_fetch) for land_mode=local: is the branch tip a non-first
+    parent of a merge commit on a freshly fetched origin/<base>?
+
+    Ancestry alone would call a fresh branch merged (its tip sits on base);
+    requiring the tip as a merge's second-or-later parent means the branch
+    itself was merged, and any later local commit breaks the match."""
+    if not base:
+        return "unknown", "skipped"
+    _, base_fetch = merged_status(branch, base, worktree)
+    remote_base = f"refs/remotes/origin/{base}"
+    tip = _git(worktree, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}")
+    if not tip or not _git_ok(worktree, "rev-parse", "--verify", "--quiet", remote_base):
+        return "unknown", base_fetch
+    r = _run(["git", "-C", worktree, "rev-list", "--merges", "--parents",
+              f"{tip}..{remote_base}"])
+    if r.returncode != 0:
+        return "unknown", base_fetch
+    hit = False
+    for line in r.stdout.splitlines():
+        _, first, *others = line.split()
+        # A tip already inside the first parent is a branch with no commits of
+        # its own that a pull-merge swept in, not a merged branch.
+        if tip in others and not _git_ok(worktree, "merge-base", "--is-ancestor",
+                                         tip, first):
+            hit = True
+            break
+    return ("yes" if hit else "no"), base_fetch
 
 
 def head_matches_status(head_oid: str, pr_head_oid: str, worktree: str) -> str:
@@ -532,6 +575,10 @@ def choose_verdict(f: Facts) -> str:
     """
     if f.head_oid == "":
         return "unknown"  # no local ref: ancestry above answered `no` for want of a ref
+    if f.land_mode == "local":
+        if f.base_fetch != "ok" or f.shallow != "no" or f.merged == "unknown":
+            return "unknown"
+        return "ready" if f.merged == "yes" else "not-merged"
     if f.pr_number == "" and f.pr_state != "unknown":
         return "no-pr"
     if f.pr_state == "unknown" or f.merged == "unknown":
@@ -585,9 +632,12 @@ def collect_facts(branch: str, dir_: str) -> Facts:
                if _git(worktree, "rev-parse", "--is-shallow-repository") == "true"
                else "no")
     ticket_id = repo_facts.ticket_from_branch(branch, worktree)
-    pr = gh_pr_facts(worktree, branch)
-    base, base_source = resolve_base(pr.base, dir_, worktree)
-    merged, base_fetch = merged_status(branch, base, worktree)
+    mode = repo_facts.land_mode(worktree)
+    pr = PrFacts() if mode == "local" else gh_pr_facts(worktree, branch)
+    base, base_source = resolve_base(pr.base, dir_, worktree,
+                                     local_only=mode == "local")
+    status = local_merged_status if mode == "local" else merged_status
+    merged, base_fetch = status(branch, base, worktree)
     head_oid = _git(worktree, "rev-parse", "--verify", "--quiet",
                     f"refs/heads/{branch}")
     head_matches = head_matches_status(head_oid, pr.head_oid, worktree)
@@ -622,6 +672,7 @@ def collect_facts(branch: str, dir_: str) -> Facts:
         deploy_branch="",
         deploy_dirty_files="",
         deploy_pull_rebase="",
+        land_mode=mode,
     )
     (f.dotfiles_repo, f.deploy_root, f.deploy_branch,
      f.deploy_dirty_files, f.deploy_pull_rebase) = dotfiles_facts(worktree)
