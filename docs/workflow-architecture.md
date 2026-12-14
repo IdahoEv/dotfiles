@@ -101,6 +101,7 @@ flowchart TD
 | Several ready tickets to start | `/pick` (groups them into chains), then paste its `/start` line |
 | Upcoming tickets lack ACs or decided design | `/groom` |
 | Topic to discuss with no ticket | `/discuss` (opens a `[TALK]` session) |
+| A PR, ticket, or document to understand step by step | `/walkthrough [target] [--pr N] [--local] [--audience "<text>"] [--from <step>]` (read-only; file tree order or paragraph-by-paragraph, one step per turn) |
 | Base branch advanced, branch behind or conflicting | `/sync` (merge base in, resolve conflicts, push) |
 | PR approved, ready to merge | `/merge` (gate, then GitHub merge and remote branch delete) |
 | PR approved, end the workstream | `/land` (`/merge`, then `/finalize` if it merged) |
