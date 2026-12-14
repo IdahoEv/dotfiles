@@ -86,7 +86,7 @@ Print the plan block, then step 1 of N, then stop. Do not preview other steps.
 ```text
 PR #<n> — <title>                    # Ticket #<n> — <title> · or <path> (local file)
 <url>
-<base> ← <head> · N files            # N steps · sections: <names>
+<base> ← <head> · N files · M steps  # N steps · sections: <names>
 Audience: <verbatim | inferred>
 Controls: next · skip · back · summary · stop
 ```
@@ -99,11 +99,12 @@ cite `path:line`):
 ```text
 ### i/n — <path> (<added|modified|deleted|renamed>, +A/−D)
 What changed — 2–4 sentences grounded in the diff; deletions and renames said as such.
-Why here — how it advances the PR's goal, from the PR body/title and its closing issue.
+Why here — how it advances the PR's goal, from the PR body/title and its closing issue; in `--local` mode from `git log origin/<base>..HEAD` messages, else omit.
 Worth knowing — at most 3 bullets, only for syntax or concepts the profile flags.
 ```
 
-Batched: `### i–j/n — mechanical files (k)`, list them and one sentence on why.
+Batched: `### i–j/n — mechanical files (k)`, list them and one sentence on why. A batch is
+one step: `skip` and `back` move over the whole batch.
 
 Document:
 
@@ -134,9 +135,12 @@ no tracker writes; no `git` commands that write (fetch, checkout, stash). The tr
 when the run ends. Use one hop of callers or imports when a changed public symbol needs
 context; never preload the branch. Absent or truncated patches — GitHub omits `patch` for
 large and binary files, and a +/− line count below `additions+deletions` means truncated —
-come from `git show <head_oid>:<path>` / `git show <base_oid>:<path>` when local, else
-`gh api -H "Accept: application/vnd.github.raw" "repos/{owner}/{repo}/contents/<path>?ref=<oid>"`. `--from` takes an exact path in
-PR mode, or a step number, heading, or leading text in document mode; no match → stop and
+come from `git show HEAD:<path>` / `git show origin/<base>:<path>` in `--local` mode. In PR
+mode use `git show <headRefOid>:<path>` / `git show <baseRefOid>:<path>` when
+`git cat-file -e <oid>` succeeds, else
+`gh api -H "Accept: application/vnd.github.raw" "repos/{owner}/{repo}/contents/<path>?ref=<oid>"`.
+Numstat `-` counts mean binary; a rename path `{old => new}` is the new path. `--from` takes an exact
+path in PR and local mode, or a step number, heading, or leading text in document mode; no match → stop and
 list the closest candidates. After a context compaction, rebuild the step list from the same
 source.
 
