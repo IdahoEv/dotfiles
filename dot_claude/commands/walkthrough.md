@@ -104,7 +104,7 @@ Worth knowing — at most 3 bullets, only for syntax or concepts the profile fla
 ```
 
 Batched: `### i–j/n — mechanical files (k)`, list them and one sentence on why. A batch is
-one step: `skip` and `back` move over the whole batch.
+one step, and `n` in `i/n` counts steps: `skip` and `back` move over the whole batch.
 
 Document:
 
@@ -135,7 +135,7 @@ no tracker writes; no `git` commands that write (fetch, checkout, stash). The tr
 when the run ends. Use one hop of callers or imports when a changed public symbol needs
 context; never preload the branch. Absent or truncated patches — GitHub omits `patch` for
 large and binary files, and a +/− line count below `additions+deletions` means truncated —
-come from `git show HEAD:<path>` / `git show origin/<base>:<path>` in `--local` mode. In PR
+come from `git show HEAD:<path>` / `git show $(git merge-base origin/<base> HEAD):<path>` in `--local` mode. In PR
 mode use `git show <headRefOid>:<path>` / `git show <baseRefOid>:<path>` when
 `git cat-file -e <oid>` succeeds, else
 `gh api -H "Accept: application/vnd.github.raw" "repos/{owner}/{repo}/contents/<path>?ref=<oid>"`.
