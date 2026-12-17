@@ -14,19 +14,20 @@ Applies to all written content, including code comments, docstrings, and chat re
 - **An author in the sentence.** Recommendations and uncertainty get a first-person owner: "I recommend weekly," "we rejected X as too complex." Passive voice and system-as-agent ("was considered and rejected," "the schema chooses") hide who decided, the reader's first question.
 - **Plain words, said the way you'd say them aloud.** A noun phrase invented for this doc ("readiness doc," "expansion slot," "event identity") is a coinage: define it at first use or use the plain phrase. Standard names (`immutable`, `foreign key`, `idempotent`) stay, especially when shorter than the paraphrase. Compressions like "immutable by database trigger," "status-gated," or "no exception for unpublished records" are bureaucratic, not dense: say them the way a person would. A sentence carrying more than two terms the reader must translate fails, even for an expert.
 - **Every sentence parses in one pass.** Real subject, real verb, no noun-stacks. Each item in a list gets a verb or becomes a table row. Vary sentence length: one complete thought in a longer sentence beats three clipped fragments.
+
 ## Avoid syntactic ambiguity
 
-A phrase is ambiguous when a second grammatical reading exists and makes sense. The reader can't resolve what the writer didn't. Headlinese — dropping words to save space — is the most common source in commits, PR titles, and headings, but noun stacks and ambiguous attachment do the same damage in full sentences.
+A phrase is ambiguous when a second grammatical reading exists and makes sense. The reader can't resolve what the writer didn't. Headlinese — dropping words to save space — is the usual setting in commits, PR titles, and headings, but noun stacks and ambiguous attachment do the same damage in full sentences.
 
 - **An `-ing` form is the single biggest cause.** The same word reads as a participle modifying the noun before it or as a gerund naming an action: in "sweep holding lock semantics," *holding* either modifies *sweep* or heads its own phrase. Both readings are grammatical, so the reader has to choose. The two `-ing` rows below fail for that reason alone; write the relative clause instead.
 
 | Cause | Ambiguous | Rewritten |
 | --- | --- | --- |
-| Dropped function words, `-ing` participle | sweep holding lock semantics | the sweep that holds the lock semantics |
+| Dropped function words, `-ing` participle | sweep holding lock semantics | the sweep that holds the semantics of the lock |
 | Reduced relative clause | the sweep selected for the last run failed | the sweep that was selected for the last run failed |
 | `-ing` participle in a noun stack | slices matching pick criteria | the slices that match the pick criteria |
 | Prepositional phrase attachment | do not delete rows with locks | do not delete rows that hold locks |
-| Coordination scope | invalid rows and columns | invalid rows, and all columns |
+| Coordination scope | invalid rows and columns | invalid rows, plus all columns (or: every invalid row and every invalid column) |
 | A verb used as a noun | log flush | the flush of the log |
 
 **Exercise caution with ambiguous words in software engineering.** Software engineering tends to make nouns from common verbs like "patch" and "lock". Such words may need extra articles or prepositions to ensure clarity. Other examples include run, call, pass, hold, sweep, lock, block, hook, trigger, slice, split, join, merge, patch, map, set, match, pick, drop, copy, test, build, commit, branch, release, deploy, check, fix, log, retry. The list is examples, not a closed set.
