@@ -7,7 +7,7 @@ description: Write or cut documentation — Notion RFCs/ADRs, design docs, READM
 
 A doc nobody finishes documents nothing. Optimize for **the reader who will spend 90 seconds on this**, not for proof the author was thorough.
 
-Applies to documents, code comments and docstrings. Not to CLAUDE.md or chat.
+Applies to documents, code comments and docstrings. Not to CLAUDE.md or chat; chat takes the style from `readable-prose`, not the budget below.
 
 ## Writing Style
 
