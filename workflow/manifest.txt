@@ -48,7 +48,7 @@ ee70fb1a401ed104231eb6f9ea72334263ca35b579f030d27946692cc57776be  644  dot_claud
 6cdcee8781e3f952cb2639f1c29e067818c7feaf15aeb65bf4e0fd4dbf0df30e  644  dot_claude/skills/project-review-procedure/SKILL.md
 6df3c5e8b019a3ecb46bbd3f37c8d3866b39dd5596baea39734d710ab6cae649  644  dot_claude/skills/prompt-review/SKILL.md
 91f66b2780160f52a8cc5619c0659375c125a0070fbe7a8ec454a94190d8c413  644  dot_claude/skills/prompt-review/executable_prompt-metrics.sh
-d8c2f96600fb5b24bf7c85074b656937f113d08a7447848e036721f680a52bb5  644  dot_claude/skills/readable-prose/SKILL.md
+19c3f0daefcccacc90effb7801f7eb682697be64bedddf7591105ff48b397909  644  dot_claude/skills/readable-prose/SKILL.md
 947e3cfbb987c8dc9655ed68f2029ac6559d7d6b070a5d345f66f73659c064d0  644  dot_claude/skills/review-lens-contract/SKILL.md
 9127f3d0e9194dc4d95ac6469668e751ac1f04fe45c5c9974df51db6f1dc9809  644  dot_claude/skills/reviewer-contract/SKILL.md
 c706c17513c5c2662931c20f36a170db2f9b7640bc744ff0f88a6f0feec0fd98  644  dot_claude/skills/security-review-rubric/SKILL.md

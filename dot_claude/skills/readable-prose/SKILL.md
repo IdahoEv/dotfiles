@@ -19,13 +19,13 @@ Applies to all written content, including code comments, docstrings, and chat re
 
 A phrase is ambiguous when a second grammatical reading exists and makes sense. The reader can't resolve what the writer didn't. Headlinese — dropping words to save space — is the usual setting in commits, PR titles, and headings, but noun stacks and ambiguous attachment do the same damage in full sentences.
 
-- **An `-ing` form is the single biggest cause.** The same word reads as a participle modifying the noun before it or as a gerund naming an action: in "sweep holding lock semantics," *holding* either modifies *sweep* or heads its own phrase. Both readings are grammatical, so the reader has to choose. The two `-ing` rows below fail for that reason alone; write the relative clause instead.
+- **An `-ing` form is the single biggest cause.** The same word reads as a participle modifying the noun after it or as a gerund naming an action on that noun: in "blocking calls time out," *blocking* either describes the calls or is the act of blocking them. Both readings are grammatical, so the reader has to choose. The two `-ing` rows below fail for that reason alone; write the relative clause or name the action instead.
 
 | Cause | Ambiguous | Rewritten |
 | --- | --- | --- |
-| Dropped function words, `-ing` participle | sweep holding lock semantics | the sweep that holds the semantics of the lock |
+| `-ing` participle or gerund | blocking calls time out | calls that block time out (or: blocking the calls makes them time out) |
 | Reduced relative clause | the sweep selected for the last run failed | the sweep that was selected for the last run failed |
-| `-ing` participle in a noun stack | slices matching pick criteria | the slices that match the pick criteria |
+| `-ing` participle or gerund | retrying requests needs backoff | requests that retry need backoff (or: retrying a request needs backoff) |
 | Prepositional phrase attachment | do not delete rows with locks | do not delete rows that hold locks |
 | Coordination scope | invalid rows and columns | invalid rows, plus all columns (or: every invalid row and every invalid column) |
 | A verb used as a noun | log flush | the flush of the log |
