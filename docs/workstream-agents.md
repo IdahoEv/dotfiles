@@ -1,12 +1,12 @@
 # Fovea prompts on more than one agent
 
-**Decision:** in M1, Fovea's prompts stay in Claude format. Claude loads them as a plugin straight from a Fovea clone, with each command written as a skill. OpenCode, Codex and agy get a short wrapper that points to the same file and to an adapter that translates it at run time. `fovea build`, which would compile native prompts ahead of time, is [deferred](fovea-roadmap.md#deferred-to-later-milestones), and so is the choice between Claude-format and agent-neutral source for it.
+**Decision:** in M1, Fovea's prompts stay in Claude format. Claude loads them as a plugin straight from a Fovea clone, with each command written as a skill. OpenCode, Codex and agy get a short wrapper that points to the same file and to an adapter that translates it at run time. `fovea build`, which would compile native prompts ahead of time, is [deferred](https://github.com/IdahoEv/Fovea/blob/main/docs/fovea-roadmap.md#deferred-to-later-milestones), and so is the choice between Claude-format and agent-neutral source for it.
 
 This is the target design for `IdahoEv/Fovea`; nothing here is built. It rests on the repo at `4bc2cc6` and on agent docs and local CLIs checked 2026-11-29 (Claude Code 2.1.332, Codex 0.172.0, OpenCode 2.3.2, agy 1.5.18). It assumes the [code layout](workstream-code-layout.md), [settings](workstream-config.md) and [prompt list](workstream-prompts.md). [Open questions](#open) are at the end.
 
 ## Why staged
 
-- The [early priorities](fovea-roadmap.md#scope-rule) are visibility, alerts and basic command parity.
+- The [early priorities](https://github.com/IdahoEv/Fovea/blob/main/docs/fovea-roadmap.md#scope-rule) are visibility, alerts and basic command parity.
 - Compiling native prompts needs a source format, and I want prior art researched before choosing one.
 - Today's adapters make other agents slower, enforce less, guarantee less, or refuse. I'll accept that for M1 and revisit it soon after.
 - The extra cost comes from translating at run time, whichever format the source is in.
@@ -41,7 +41,7 @@ These are file sizes divided by four. I didn't measure speed or how closely each
 
 ### How a command gets its extra text
 
-Each command's first step runs `fovea prompt <command>`. It prints, in one go, the session rules, the provider modules its settings choose, any shared fragments, and the settings values the command uses. It works the same on every agent and needs no file paths in the prompt. Later amendments slot in here without changing any command; merging the text ahead of time is [`fovea build`](fovea-roadmap.md#deferred-to-later-milestones).
+Each command's first step runs `fovea prompt <command>`. It prints, in one go, the session rules, the provider modules its settings choose, any shared fragments, and the settings values the command uses. It works the same on every agent and needs no file paths in the prompt. Later amendments slot in here without changing any command; merging the text ahead of time is [`fovea build`](https://github.com/IdahoEv/Fovea/blob/main/docs/fovea-roadmap.md#deferred-to-later-milestones).
 
 The cost is one extra tool call per run, and a command stops if `fovea` isn't on the PATH. Because the session rules are ordinary prompt text, no agent needs a way to load instructions for Fovea sessions only. For other files, a Claude skill uses `${CLAUDE_PLUGIN_ROOT}`, which Claude replaces with the clone's path; other agents get the path from their wrapper.
 
@@ -88,7 +88,7 @@ A reported Claude Code issue says plugin commands, as opposed to skills, keep th
 
 **Customizing:** use settings and, once they exist, amendments. For bigger changes, fork Fovea; to rewrite a command, add one with a different name, such as `/my-start`. Fovea has no same-name replacement. Claude's own precedence lets a user's same-named command win, but Fovea neither relies on that nor checks it.
 
-**Reviewers and lenses:** a repo adds its own in its `.claude/agents/`, such as this repo's `dotfiles-safety` reviewer, and discovery reads them alongside Fovea's. A same-named one doesn't replace Fovea's; to change one, add it under another name. Turning off one of Fovea's waits for the [deferred](fovea-roadmap.md#deferred-to-later-milestones) `prompts.<name>.enabled` setting.
+**Reviewers and lenses:** a repo adds its own in its `.claude/agents/`, such as this repo's `dotfiles-safety` reviewer, and discovery reads them alongside Fovea's. A same-named one doesn't replace Fovea's; to change one, add it under another name. Turning off one of Fovea's waits for the [deferred](https://github.com/IdahoEv/Fovea/blob/main/docs/fovea-roadmap.md#deferred-to-later-milestones) `prompts.<name>.enabled` setting.
 
 **Fallback:** if bare names stop working, `fovea claude-shims` writes a short `~/.claude/skills/<name>/SKILL.md` per command, each calling `fovea:<name>`. It marks the files it writes and skips, with a warning, any file it didn't write.
 
@@ -144,7 +144,7 @@ Claude loads every skill in the plugin, so a Claude-only command is simply one t
 | `/project-review`, `/project-review-apply` | `subagent`, `nested-subagent` | `parallel-subagents` |
 | `/prompt-audit` | `subagent` | |
 
-This table covers agent features. Tools such as `git`, `gh` or a Shortcut connection are checked where a command uses them. [Which agents get which command in M1](fovea-roadmap.md#commands) is in the roadmap.
+This table covers agent features. Tools such as `git`, `gh` or a Shortcut connection are checked where a command uses them. [Which agents get which command in M1](https://github.com/IdahoEv/Fovea/blob/main/docs/fovea-roadmap.md#commands) is in the roadmap.
 
 Adding a directory and leaving a worktree get no entry: the adapters ask you to add a directory, and `/governor` only forbids itself from leaving.
 
@@ -203,7 +203,7 @@ The command starts a manager agent, which picks reviewers, starts them, fixes fi
 
 ## Walkthrough: `/finalize`
 
-One script does the clean path on every agent: verify the merge, close a GitHub ticket, pull the base, remove the worktree and branch. The agent acts only on its exit code. Today's [dotfiles deploy step is a deferred command hook](fovea-roadmap.md#deferred-to-later-milestones), so no agent gets it from Fovea in M1.
+One script does the clean path on every agent: verify the merge, close a GitHub ticket, pull the base, remove the worktree and branch. The agent acts only on its exit code. Today's [dotfiles deploy step is a deferred command hook](https://github.com/IdahoEv/Fovea/blob/main/docs/fovea-roadmap.md#deferred-to-later-milestones), so no agent gets it from Fovea in M1.
 
 | Agent | Gets | Loses |
 |---|---|---|
