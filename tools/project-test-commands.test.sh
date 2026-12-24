@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The review cycle runs the project's documented FAST/FULL commands. This repo's FAST must
-# include the manifest check so a stale workflow/manifest.txt fails before reviewers or the PR.
+# The review cycle runs the project's documented FAST/FULL commands. Keep those
+# commands runnable: no deleted workflow suites and no missing test paths.
 set -euo pipefail
 
 tools_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,11 +15,11 @@ full="$(grep -E '^- \*\*FULL\*\*' "$repo/CLAUDE.md" || true)"
 [ -n "$full" ] || fail "CLAUDE.md documents no FULL command"
 pass "CLAUDE.md documents FAST and FULL"
 
-grep -q 'tools/workflow-manifest.test.sh' <<<"$fast" || fail "FAST must run tools/workflow-manifest.test.sh"
-pass "FAST runs the manifest test"
+grep -q 'tools/project-test-commands.test.sh' <<<"$fast" || fail "FAST must run tools/project-test-commands.test.sh"
+pass "FAST runs the project test-commands test"
 
 for suite in fast full; do
-  names="$(grep -oE 'tools/[A-Za-z0-9._*-]+\.test\.sh' <<<"${!suite}" || true)"
+  names="$(grep -oE '(tools|dot_claude/skills/workflow)/[A-Za-z0-9._*-]+\.test\.sh' <<<"${!suite}" || true)"
   [ -n "$names" ] || fail "$suite names no test paths"
   for t in $names; do
     # shellcheck disable=SC2086
@@ -27,3 +27,8 @@ for suite in fast full; do
   done
 done
 pass "every test FAST and FULL name exists"
+
+for deleted in tools/workflow-manifest.test.sh tools/cloud-workflow-adapter.test.sh tools/cloud-workflow-bootstrap.test.sh; do
+  grep -qF "$deleted" <<<"$fast$full" && fail "FAST or FULL references deleted test $deleted"
+done
+pass "FAST and FULL name no deleted workflow tests"

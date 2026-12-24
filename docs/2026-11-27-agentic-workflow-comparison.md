@@ -101,13 +101,12 @@ Each is small enough for one ticket; all are reversible.
 - First-party metrics (Anthropic review pass rates, Symphony defaults, Graphite customer stories) are unaudited and, for review, vendor-reported. GHW's 99%+ gate and 3–5× productivity claims are marketing and were not used.
 - This review reads documents, specs, and templates; it did not run the added products.
 - Adoption is not free: the search surfaced counter-evidence that AI-assisted teams can see lower throughput and stability ([DORA gen-AI report][DORA-GENAI]: 25% more AI adoption tracks with ~1.5% lower throughput and ~7.2% lower stability) and that reviewing AI code is often harder than reviewing a colleague's ([Sonar 2026 survey][SONAR-2026], 1,100+ developers: 38%). Neither was independently checked here, but both argue against treating agent volume as free.
-- Dotfiles figures come from [workflow-architecture.md](workflow-architecture.md) and [workflow-telemetry.md](workflow-telemetry.md), which describe current behavior, not measured outcomes of adopting anything above.
+- Dotfiles figures came from the pre-Fovea workflow architecture and telemetry docs, since retired with that implementation; they describe historical behavior, not measured outcomes of adopting anything above.
 - The additional-source catalog in [2026-11-27-agentic-workflow-comparison-sources.md](2026-11-27-agentic-workflow-comparison-sources.md) lists material for a later round, including sources cited by these three that were not analyzed here.
 
 [UG]: https://github.com/FlorianBruniaux/claude-code-ultimate-guide/tree/f97e4f7b9cde282b339f2757442e18762e028ba2
 [GHW]: https://github.com/alirezarezvani/claude-code-github-workflow/tree/d98f0eb1c5e9a41ec354f4fa6b2edf267d0c3a8d
 [ORO]: https://github.com/OneRedOak/claude-code-workflows/tree/29a34c725313c7621f426f838ed31cf482473fb4
-[LOCAL-arch]: workflow-architecture.md
 [SYM]: https://github.com/openai/symphony/blob/v0.0.3/SPEC.md
 [ANTH-REVIEW]: https://claude.dev/blog/solving-code-review-at-anthropic/
 [CC-REVIEW]: https://code.claude.com/docs/en/code-review

@@ -25,7 +25,7 @@ Apply to each file, or to each part of a mixed file. The first match wins.
 
 ## Inventory and classification
 
-Sizes are lines / words. Scripts have no row, except hooks and the kickoff text listed under [Kickoffs and templates](#kickoffs-and-templates-tools). Statusline files, sounds, plugin and tool config, `workflow/manifest.txt`, reference docs under `docs/` (including `cloud-workflow.md`) and stray task files are not prompts and have no row.
+Sizes are lines / words. Scripts have no row, except hooks and the kickoff text listed under [Kickoffs and templates](#kickoffs-and-templates-tools). Statusline files, sounds, plugin and tool config, reference docs under `docs/` and stray task files are not prompts and have no row. The inventory describes the pre-Fovea workflow; those prompts now live in Fovea, not dotfiles.
 
 ### Commands (`dot_claude/commands/`)
 

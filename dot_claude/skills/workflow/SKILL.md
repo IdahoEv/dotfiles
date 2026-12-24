@@ -8,17 +8,6 @@ description: Improve how we work — Claude config (CLAUDE.md, skills, commands,
 Work on *how we work*, not on the product. You are an expert in workflow
 optimization and in writing effective, token-efficient Claude prompts.
 
-**Governor session only** (title ends " Governor"): run `workflow-session.sh` and stop — it
-opens the project's `workflow` worktree and session. Relay its `worktree=` and `kickoff=`
-paths (with `launcher=none` nothing opens; the user starts it from those), and on
-`launched=no` the `--relaunch` option. Any other session: skip this and follow the skill
-below as ordinary guidance.
-
-**First action:** run `session-label.sh --title Workflow --color green` (`--color project`
-on the `workflow` branch, so the project's session is identifiable). The title must be
-exactly "Workflow": the statusline keys on it. Skip this if `session-label.sh` isn't found;
-it is silent outside a background session.
-
 ## Non-negotiables
 
 **Never leave this worktree** — no `cd` out to edit, no branch switch, no
@@ -39,8 +28,8 @@ anything local and reversible.**
 ```
 
 Prints `key=value` facts: repo root, branch, default branch, worktree status,
-`.claude/` layout, standing ticket, dotfiles source, tool availability. **Run
-this instead of probing with a dozen separate calls.**
+`.claude/` layout, standing ticket, and dotfiles source. **Run this instead of
+probing with a dozen separate calls.**
 
 Keys that change what you do:
 
@@ -52,8 +41,6 @@ Keys that change what you do:
 | `project_claude_dir=symlink` | **Stop.** `.claude/` points at the main checkout; edits escape the branch into the user's working copy. Report and ask. |
 | `project_claude_settings_local=symlink` | Same trap, quieter: only `settings.local.json` is shared. Don't edit it here. |
 | `standing_ticket_source=none` | No ticket found by marker or branch — see §4. |
-| `tool_*=git_tools_only` | Not on this session's PATH; invoke as `$git_tools_dir/<name>.sh`. |
-| `tool_*=missing` | Stop and ask. |
 | `default_branch_source=probe` | `origin/HEAD` gave no usable answer, so `default_branch` is a guess from a fixed `development→main→master` order and may name the wrong branch. Don't branch off it without checking. |
 | `default_branch_source=none` | No default branch at all. |
 | `commits_*_default` absent | Not zero — unknown. The keys are omitted whenever the comparison couldn't be made. Never report "0 behind" from a missing key. |
@@ -113,7 +100,7 @@ that can drift. **State the rule once, in the narrowest scope that holds it.**
    after reopening a closed issue. If that call fails, hand the user the
    failure and the draft — title and body to create, or issue number and body
    to comment — rather than improvising another path. On success, report the
-   URL; intake is done. Continue with any local work and the §8 report.
+   URL; intake is done. Continue with any local work and the §7 report.
 
 ## 4. Project-local config and the standing ticket
 
@@ -125,7 +112,7 @@ name), then the project's CLAUDE.md if it names one. Only if all are silent,
 ask whether to use a standing ticket or a plain descriptive branch.
 
 With a ticket: use the matching worktree if one exists, else create it with
-`start-ticket.sh <id>` — never raw `git worktree add`. If no marker file exists,
+`fovea start <id>` (Claude `/start`, OpenCode `/start`). If no marker file exists,
 write one on the branch so the question never recurs:
 
 ```json
@@ -147,8 +134,8 @@ Where it goes:
 
 - **A project's own `tools/`** — useful outside Claude or shared by several of
   its commands; it ships in that project's PR.
-- **The dotfiles repo's `tools/`** — shared read-only facts belong in
-  `tools/lib/repo-facts.sh`, which exists for this.
+- **The dotfiles repo's `tools/`** — machine/bootstrap/MCP helpers only; workflow
+  facts and helpers belong to Fovea.
 - **This skill's directory** — specific to this skill, like `wf-context.sh`.
 - Scripts print `key=value` on stdout, exit non-zero with a reason on stderr,
   and stay read-only unless the task is explicitly a mutation.
@@ -166,29 +153,17 @@ prompt that calls it. Never split them across two reviews.
   about this setup, not general competence.
 - A rule firing every session belongs in `CLAUDE.md`; one firing per task
   belongs in a skill, where it costs nothing until invoked.
-- **Know which session reads it.** `/governor` and `/start` are instructions a
-  session loads at launch. Editing one changes the next session that runs the
-  command; the editing session keeps the copy it already loaded. Name the
-  affected role in the report — an edit that takes effect next session is not
-  observable in this one.
+- **Know which session reads it.** Fovea commands and skills are instructions a
+  session loads at launch or invocation. Editing a dotfiles personal prompt changes
+  what future sessions load; the editing session keeps the copy it already loaded.
+  Name the affected role in the report — an edit that takes effect next session is
+  not observable in this one. Fovea-owned workflow prompts are not edited here.
 
 For judging prompts that already exist — staleness, bloat, scope leakage,
-duplication — use the `prompt-review` skill; it holds the criteria, the evidence
+duplication — use Fovea's `prompt-review` skill; it holds the criteria, the evidence
 bar, and which agent or command runs it. Don't restate the checks here.
 
-## 7. Cloud counterparts
-
-Cloud sessions see only committed files, so projects that use them carry `cloud-start`,
-`cloud-open-pr`, `cloud-finalize`, `cloud-code-review-cycle` and `cloud-governor` in
-`.claude/commands/`, `git` and `gh` only, each naming its global counterpart.
-
-- **Editing a global `start`, `open-pr`, `finalize`, `local-review-cycle` or
-  `governor`:** check the repo's matching `cloud-*` file and report whether it needs the
-  same change.
-- **Personal project with none:** suggest creating them once, modelled on Kardashev's.
-- **Skip** when `ticket_provider=shortcut` or the repo is a work repo.
-
-## 8. Report
+## 7. Report
 
 State what changed by scope (project / global source / tools), what is authored
 versus shipped (PR open or merged — delivery details are in `delivery.md`), and

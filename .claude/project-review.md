@@ -29,15 +29,13 @@ Subsystem → paths, for the architecture lens.
 
 - claude config (commands, agents, skills): `dot_claude/`
 - tools: `tools/`
-- cloud and host adapters: `workflow/`
 - docs: `docs/`
 
 ## Invariants
 
 Each probe is a deterministic command with its expected result.
 
-- workflow manifest is current: `bash tools/workflow-manifest.test.sh` → exit 0
-- FAST suite passes: `for t in tools/workflow-manifest.test.sh tools/cloud-workflow-adapter.test.sh tools/project-test-commands.test.sh; do bash "$t" || exit 1; done` → exit 0
+- FAST suite passes: `for t in tools/project-test-commands.test.sh dot_claude/skills/workflow/executable_wf-context.test.sh; do bash "$t" || exit 1; done` → exit 0
 
 Conventions docs:
 

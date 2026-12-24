@@ -5,7 +5,7 @@ description: Periodic project-review lens for public-repo safety of a default-br
 tools: Read, Glob, Grep, Bash
 model: sonnet
 skills:
-  - review-lens-contract
+  - project-lens-contract
 ---
 
 Lens: collect

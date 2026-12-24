@@ -6,15 +6,15 @@
 # would otherwise re-derive with a dozen tool calls lives here instead, so the
 # model spends its tokens on the decision rather than on probing the filesystem.
 #
-# Same rationale as tools/lib/repo-facts.sh: state a convention once, in shell,
-# instead of restating it in prose and having the model re-run the probes.
+# State each convention once, in shell, instead of restating it in prose and
+# having the model re-run the probes.
 #
 # Leaves working trees untouched; safe to run anywhere. It does fetch
 # remote-tracking refs in the checkouts it reports on, bounded by `timeout 10`
 # where that binary exists — stock macOS lacks it, so there the fetch can block
 # until git's own network timeout. Offline, the counts just reflect the last
-# fetch. The default-branch lookup itself stays local-only, which is why it
-# avoids gt::default_branch (see below). One further caveat: if the source dir ever
+# fetch. The default-branch lookup itself stays local-only. One further caveat:
+# if the source dir ever
 # declares an `archive`-type external with an expired refreshPeriod,
 # `chezmoi source-path` will fetch it; the current config declares no such
 # external.
@@ -43,8 +43,6 @@
 # empty rather than absent, so a consumer can parse without checking for keys.
 
 set -uo pipefail
-
-GIT_TOOLS_DEFAULT="$HOME/.local/share/chezmoi/tools"
 
 # Memo state. Cleared here so an exported value in the caller's environment
 # can't preempt a probe — a sentinel that answers from $ENV is worse than none.
@@ -286,9 +284,9 @@ wf::chezmoi_deploy_healthy() {
   [ "$_wf_deploy_healthy" = yes ]
 }
 
-# Local-only default branch: origin/HEAD when it resolves, else
-# gt::default_branch_ref's fixed-order probe. Prints "<branch>\t<source>" so the
-# caller gets the provenance too (the probe is a guess; see §1).
+# Local-only default branch: origin/HEAD when it resolves, else a fixed-order
+# probe. Prints "<branch>\t<source>" so the caller gets the provenance too (the
+# probe is a guess; see §1).
 wf::default_branch() {  # <dir> → "<branch>\t<source>"
   local dir="$1" default src="origin_head"
   default="$(git -C "$dir" symbolic-ref refs/remotes/origin/HEAD 2>/dev/null)"
@@ -300,10 +298,16 @@ wf::default_branch() {  # <dir> → "<branch>\t<source>"
           "refs/remotes/origin/$default" >/dev/null; then
     default=""
   fi
-  if [ -z "$default" ] && declare -f gt::default_branch_ref >/dev/null 2>&1; then
-    default="$(gt::default_branch_ref "$dir" 2>/dev/null || true)"
-    default="${default#origin/}"
-    [ -n "$default" ] && src="probe"
+  if [ -z "$default" ]; then
+    local candidate
+    for candidate in development main master; do
+      if git -C "$dir" rev-parse --verify -q \
+          "refs/remotes/origin/$candidate" >/dev/null 2>&1; then
+        default="$candidate"
+        src="probe"
+        break
+      fi
+    done
   fi
   [ -n "$default" ] || src=none
   printf '%s\t%s\n' "$default" "$src"
@@ -491,27 +495,19 @@ wf::project_facts() {
 
   # Never assume main/master — these repos use `development`.
   #
-  # Deliberately NOT gt::default_branch: it falls through to
-  # `git remote show origin` and `gh repo view` when refs/remotes/origin/HEAD is
-  # unset — untimed network calls that would make this script hang for 30s to
-  # two minutes offline. The bounded `git fetch` in wf::repo_sync_facts is a
-  # separate, intended call; nothing here may add another.
+  # No `git remote show origin` or `gh repo view` fallback: those are untimed
+  # network calls that could hang for 30s to two minutes offline. The bounded
+  # `git fetch` in wf::repo_sync_facts is a separate, intended call; nothing here
+  # may add another.
   #
   # refs/remotes/origin/HEAD is the only LOCAL source that actually knows which
   # branch origin considers default, so ask it directly and report whether it
-  # answered. gt::default_branch_ref's probe loop is the fallback, but it tries
-  # development → main → master in fixed order with no reference to the remote:
+  # answered. The probe loop is the fallback, but it tries development → main →
+  # master in fixed order with no reference to the remote:
   # in a repo carrying both `development` and `master` where the true default is
   # `master`, it confidently returns `development`. That
   # is a guess, and commits_behind/ahead_default would be measured against the
   # wrong base, so label it as one rather than passing it off as fact.
-  # Source unconditionally — the ticket parse below needs gt::ticket_from_branch
-  # whether or not the default-branch fallback is reached.
-  if [ -r "$GIT_TOOLS_DEFAULT/lib/repo-facts.sh" ]; then
-    # shellcheck source=/dev/null
-    . "$GIT_TOOLS_DEFAULT/lib/repo-facts.sh"
-  fi
-
   # Expansion, not `read`: with no default branch the line begins with a tab,
   # which read would eat (see wf::default_branch_parts).
   wf::default_branch_parts "$top"
@@ -557,9 +553,9 @@ wf::project_facts() {
   fi
   [ -f "$top/CLAUDE.md" ] && printf 'project_claude_md=yes\n' || printf 'project_claude_md=no\n'
 
-  # worktree-manager.sh symlinks the WHOLE .claude/ only when it is untracked.
-  # When .claude/ is committed it symlinks just settings.local.json — the quiet
-  # version of the same trap, invisible to the check above.
+  # Worktree helpers may symlink the WHOLE .claude/ only when it is untracked.
+  # When .claude/ is committed they may symlink just settings.local.json — the
+  # quiet version of the same trap, invisible to the check above.
   if [ -L "$top/.claude/settings.local.json" ]; then
     printf 'project_claude_settings_local=symlink\n'
   elif [ -f "$top/.claude/settings.local.json" ]; then
@@ -581,14 +577,23 @@ wf::project_facts() {
     printf 'workflow_branch_prefix=%s\n' "$(wf::json_str "$cfg" branch_prefix)"
   else
     local from_branch="" scheme=""
-    if declare -f gt::ticket_from_branch >/dev/null 2>&1; then
-      from_branch="$(gt::ticket_from_branch "$branch")"
-      scheme="$(gt::ticket_scheme "$branch")"
-    fi
+    case "$branch" in
+      Is[0-9]*|Is[0-9]*+*)
+        from_branch="${branch#Is}"
+        from_branch="${from_branch%%[-/+]*}"
+        scheme=github ;;
+      *sc-[0-9]*)
+        from_branch="${branch##*sc-}"
+        from_branch="${from_branch%%[!0-9]*}"
+        scheme=shortcut ;;
+      [1-9][0-9]*-*)
+        from_branch="${branch%%-*}"
+        scheme=github ;;
+    esac
     printf 'workflow_config=\nworkflow_branch_prefix=\n'
     printf 'standing_ticket=%s\n' "$from_branch"
     printf 'standing_ticket_source=%s\n' "$([ -n "$from_branch" ] && echo branch || echo none)"
-    printf 'ticket_provider=%s\n' "$([ "$scheme" = unknown ] && echo "" || echo "$scheme")"
+    printf 'ticket_provider=%s\n' "$scheme"
   fi
 }
 
@@ -631,17 +636,6 @@ wf::worktree_facts() {
            /^branch /  { b=$0; sub(/^branch refs\/heads\//,"",b) }
            /^detached/ { b="(detached)" }
            END         { flush() }'
-}
-
-# ---- tooling ----------------------------------------------------------------
-wf::tool_facts() {
-  printf 'git_tools_dir=%s\n' "$([ -d "$GIT_TOOLS_DEFAULT" ] && printf '%s' "$GIT_TOOLS_DEFAULT")"
-  local t
-  for t in start-ticket.sh worktree-manager.sh open-pr.sh agent-phase.sh; do
-    command -v "$t" >/dev/null \
-      && printf 'tool_%s=on_path\n' "${t%.sh}" \
-      || printf 'tool_%s=%s\n' "${t%.sh}" "$([ -x "$GIT_TOOLS_DEFAULT/$t" ] && echo "git_tools_only" || echo "missing")"
-  done
 }
 
 main() {
@@ -698,7 +692,6 @@ main() {
   wf::project_facts
   wf::worktree_facts
   wf::chezmoi_facts
-  wf::tool_facts
 }
 
 main "$@"

@@ -44,7 +44,7 @@ Dotfiles surfaces today, for comparison:
 | Claude agent view names | Tags and ticket label, rewritten by scripts | Claude background sessions only |
 | Codex thread names | A label set at launch, or later by command | Not kept in step with the record |
 | OpenCode session titles | A label set at launch; the agent adds phase prefixes | No automatic phase sync |
-| [`agy-tmux` dashboard](agy-tmux.md) | agy windows with status, tags, memory, last output; grouping and jump | agy in tmux only; reads status from screen text |
+| `agy-tmux` dashboard (retired from dotfiles) | agy windows with status, tags, memory, last output; grouping and jump | agy in tmux only; reads status from screen text |
 | iTerm tab color | An alert on a tab | No request or context |
 
 ## The Triage List
@@ -372,7 +372,7 @@ The collector puts its own deadline on every call and treats a timeout or a newe
 | --- | --- |
 | 1 | Records and discovery for all four agents on both hosts; the Triage List and its first urgency order; terminal view, collector and herdr panel, with Detail and jump; attributes including the summary, templates, [defaults matching today's](workstream-templates.md#default-templates), statuslines, and herdr footers where feasible; filtering, grouping, slug rename and set summary; readiness with GitHub refresh; stale and quota handling; clear alert, drop and dismiss; finishing that updates records. Done under herdr, with each agent's gaps named in the view or its docs |
 | 2 | herdr header early, if herdr works out; `/handoff` first, with takeover from Fovea; faster finishing that closes sessions; parking, editing and cleanup; resume and starting work |
-| 3 | A tmux view of all sessions and workstreams on one host, any agent, with the herdr panel's logic and format, grown from [`agy-tmux`](agy-tmux.md). Earlier if herdr proves inadequate |
+| 3 | A tmux view of all sessions and workstreams on one host, any agent, with the herdr panel's logic and format, grown from the retired `agy-tmux` dashboard. Earlier if herdr proves inadequate |
 | Later | Better prioritization, eventually ML or agentic; replies from a view, notifications, [future display features](workstream-templates.md#future-possibilities), custom readiness checks, PR history |
 
 **Milestone 1 is large, so it starts by testing D11, D5 and D1.** A failure there changes what one list can show.

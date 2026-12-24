@@ -79,18 +79,8 @@ if [ -n "$existing" ]; then
     exit 0
 fi
 
-mode="plain"
-config_root="$(git -C "$root" config --get worktreeManager.configRoot 2>/dev/null || true)"
-if [ -n "$config_root" ] && [ -d "$config_root" ] \
-        && command -v worktree-manager.sh >/dev/null 2>&1; then
-    mode="wm"
-    ( cd "$root" && worktree-manager.sh "$branch" >/dev/null ) || true
-fi
-
 worktree="$(find_worktree)"
-if [ -z "$worktree" ] && [ "$mode" = "wm" ]; then
-    mode="plain"
-fi
+mode="plain"
 
 if [ -z "$worktree" ]; then
     parent="$(dirname "$root")"

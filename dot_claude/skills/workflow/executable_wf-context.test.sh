@@ -10,8 +10,6 @@
 set -uo pipefail
 SKILL_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WC="$SKILL_DIR/executable_wf-context.sh"
-TOOLS_DIR="$(cd "$SKILL_DIR/../../.." && pwd)/tools"
-[ -d "$TOOLS_DIR" ] || TOOLS_DIR="$HOME/.local/share/chezmoi/tools"
 pass=0 fail=0
 
 check() {  # <description> <expected> <actual>
@@ -35,7 +33,7 @@ trap 'rm -rf "$ROOT"' EXIT
 export HOME="$ROOT/home"; mkdir -p "$HOME"
 export TMPDIR="$ROOT/tmp"; mkdir -p "$TMPDIR"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-unset GIT_TOOLS_PROJECTS_DIR CLAUDE_JOB_DIR CHEZMOI_BROKEN_SOURCE
+unset CLAUDE_JOB_DIR CHEZMOI_BROKEN_SOURCE
 
 # ---- fixtures ---------------------------------------------------------------
 ORIGIN="$ROOT/origin.git"
@@ -52,12 +50,10 @@ git -C "$WORK" add -A
 git -C "$WORK" commit -q -m init
 git -C "$WORK" push -q -u origin main
 
-# The deploy clone lives at the path wf-context.sh hard-codes for tools/.
+# The deploy clone uses chezmoi's conventional source path.
 DEPLOY="$HOME/.local/share/chezmoi"
 git clone -q "$ORIGIN" "$DEPLOY"
 git -C "$DEPLOY" config pull.rebase true
-ln -s "$TOOLS_DIR" "$DEPLOY/tools"
-printf 'tools\n' >> "$DEPLOY/.git/info/exclude"   # keep the symlink out of dirty counts
 
 # Advance origin so the deploy clone is one behind it.
 printf 'later\n' > "$WORK/later.txt"
@@ -68,7 +64,7 @@ git -C "$WORK" push -q
 # A separate dev clone with a ticket worktree: two commits ahead, no upstream.
 DEV="$ROOT/devsrc"
 git clone -q "$ORIGIN" "$DEV"
-git -C "$DEV" worktree add -q --no-track -b ticket "$ROOT/ticket" origin/main
+git -C "$DEV" worktree add -q --no-track -b Is310-ticket "$ROOT/ticket" origin/main
 printf 'a\n' > "$ROOT/ticket/a.txt"
 git -C "$ROOT/ticket" add -A
 git -C "$ROOT/ticket" commit -q -m a
@@ -158,6 +154,12 @@ check "dev: deploy branch"        main            "$(fact "$out" chezmoi_deploy_
 check "dev: claude md source"     "$ROOT/ticket/dot_claude/CLAUDE.md.tmpl" \
   "$(fact "$out" chezmoi_claude_md_source)"
 check "dev: settings source kind" modify          "$(fact "$out" chezmoi_settings_source_kind)"
+for key in git_tools_dir tool_start-ticket tool_worktree-manager tool_open-pr tool_agent-phase; do
+  if printf '%s\n' "$out" | grep -q "^${key}="; then r=present; else r=absent; fi
+  check "dev: no ${key} fact" absent "$r"
+done
+check "dev: branch ticket" 310 "$(fact "$out" standing_ticket)"
+check "dev: branch ticket provider" github "$(fact "$out" ticket_provider)"
 
 # One probe for the deploy root, however many callers ask.
 : > "$CHEZMOI_LOG"

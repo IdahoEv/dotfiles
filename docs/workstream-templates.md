@@ -113,7 +113,7 @@ Each agent adapter declares what it supplies in each environment, including sand
 | agy statusline input | Model, context, agent state, subagents, tasks, confirmation pending, cost, quota | [Documented](https://antigravity.google/docs/cli/statusline); today's script uses part |
 | Codex and OpenCode | Not surveyed value by value | **Unverified** |
 | herdr | Live status and its duration, title, turn count, folder | herdr terminals only |
-| Memory guard | Per-session memory | [Measures it today](memory-guard.md) |
+| Memory guard | Per-session memory | Supplied by Fovea's host adapter |
 
 - Model, effort, context, limits and similar values change often. They are kept as latest readings apart from the two records, shown with their age, and collected across hosts. The storage is not yet designed.
 - Quota is reported for a whole account, so one session's share would be an estimate.
@@ -226,5 +226,5 @@ herdr-app 0.1.18 documents per-pane header and footer mods. They are **untested*
 | Variations by host and screen width | Agreed as possibilities, not planned |
 | Numbered drop priority (`?N`) | The syntax is reserved |
 | Alerts when a value leaves its usual range | Treated like operations alerting, with rising responses: color the value, play a sound, pause the session, block with a dialog |
-| Saved usage history and reports comparing settings | `wf-report.sh --usage` is a starting point |
+| Saved usage history and reports comparing settings | Fovea usage telemetry is the starting point |
 | PR history on request | Such as a `/prs` command |

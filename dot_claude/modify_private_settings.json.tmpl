@@ -9,11 +9,13 @@ line, plugins, and personal prefs stay synced across machines.
 
 Merge semantics: dicts merge per-key, arrays are replaced wholesale.
 Deleting a key from MANAGED does NOT remove it from disk.
-The Bash allow list is mirrored as command() entries in
+The remaining Bash allow list is mirrored as command() entries in
 dot_gemini/antigravity-cli/modify_private_settings.json.tmpl; keep them in sync.
+Fovea supplies workflow hooks and the statusline; it is not managed here.
 
-Notable exclusions (left to each machine / fireworks):
+Notable exclusions (left to each machine / fireworks / Fovea):
   - env.ANTHROPIC_* and CLAUDE_CODE_SUBAGENT_MODEL (fireworks CLI)
+  - env.CLAUDE_CODE_PLUGIN_DIRS (machine-local Fovea plugin checkout)
   - "model" (fireworks owns model routing on the work machine)
   - installMethod, enabledMcpjsonServers, disabledMcpjsonServers
     (machine-local state)
@@ -66,25 +68,11 @@ MANAGED = json.loads(r"""
       "Bash(stat:*)",
       "Bash(chezmoi:*)",
       "Bash(agy:*)",
-      "Bash(start-ticket.sh:*)",
-      "Bash(open-pr.sh:*)",
-      "Bash(pr-body.sh:*)",
-      "Bash(wf-event.sh:*)",
-      "Bash(wf-backfill.sh:*)",
-      "Bash(repo-facts.sh:*)",
-      "Bash(project-config.sh:*)",
-      "Bash(review-unattended.sh:*)",
-      "Bash(request-review.sh:*)",
-      "Bash(sync-gate.sh:*)",
-      "Bash(merge-run.sh:*)",
-      "Bash(sync-run.sh:*)",
-      "Bash(workflow-manifest.sh:*)",
       "Bash(bash *tools/*.test.sh*)",
       "Bash(tools/*.test.sh*)",
       "Bash(python3 -m unittest:*)",
       "Bash(python3 -m pytest:*)",
       "Bash(curl * https://api.app.shortcut.com/*)",
-      "Bash({{ .chezmoi.homeDir }}/.claude/skills/github-review-procedure/github-review-poll.sh*)",
       "Edit(**/.env.example)",
       "WebSearch",
       "WebFetch"
@@ -185,14 +173,6 @@ MANAGED = json.loads(r"""
         "hooks": [
           {
             "type": "command",
-            "command": "[ -x {{ .chezmoi.homeDir }}/.local/bin/wf-event.sh ] && {{ .chezmoi.homeDir }}/.local/bin/wf-event.sh --hook; true"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "[ \"$TERM_PROGRAM\" = iTerm.app ] && printf '\\033]6;1;bg;*;default\\a' 2>/dev/null >/dev/tty; true"
           }
         ]
@@ -207,14 +187,6 @@ MANAGED = json.loads(r"""
       }
     ],
     "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ -x {{ .chezmoi.homeDir }}/.local/bin/wf-event.sh ] && {{ .chezmoi.homeDir }}/.local/bin/wf-event.sh --hook; true"
-          }
-        ]
-      },
       {
         "hooks": [
           {
@@ -255,14 +227,6 @@ MANAGED = json.loads(r"""
         "hooks": [
           {
             "type": "command",
-            "command": "[ -x {{ .chezmoi.homeDir }}/.local/bin/wf-event.sh ] && {{ .chezmoi.homeDir }}/.local/bin/wf-event.sh --hook; true"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "[ ! -x {{ .chezmoi.homeDir }}/.config/iterm2/cc-status ] || {{ .chezmoi.homeDir }}/.config/iterm2/cc-status"
           }
         ]
@@ -273,28 +237,12 @@ MANAGED = json.loads(r"""
         "hooks": [
           {
             "type": "command",
-            "command": "[ -x {{ .chezmoi.homeDir }}/.local/bin/wf-event.sh ] && {{ .chezmoi.homeDir }}/.local/bin/wf-event.sh --hook; true"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "[ ! -x {{ .chezmoi.homeDir }}/.config/iterm2/cc-status ] || {{ .chezmoi.homeDir }}/.config/iterm2/cc-status"
           }
         ]
       }
     ],
     "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ -x {{ .chezmoi.homeDir }}/.local/bin/agent-phase.sh ] && {{ .chezmoi.homeDir }}/.local/bin/agent-phase.sh --ok >/dev/null 2>&1; true"
-          }
-        ]
-      },
       {
         "hooks": [
           {
@@ -315,7 +263,7 @@ MANAGED = json.loads(r"""
   },
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/statusline.sh",
+    "command": "fovea statusline",
     "refreshInterval": 5
   },
   "enabledPlugins": {

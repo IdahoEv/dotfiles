@@ -2,7 +2,7 @@
 
 **Decision:** Fovea is one Python 3.13 package: a `fovea` CLI, a `fovea-hook` entry for agent hooks, and eight internal layers — `contracts`, `record`, `lifecycle`, `settings`, `adapters`, `telemetry`, `ui`, `install` — composed only by `commands` and its two entry points. Imports point one way; `record` imports nothing but the standard library. Fovea owns the whole workflow and ships defaults for anything stylistic, which user layers override. Machine provisioning and general-purpose agents and writing skills stay in dotfiles, which remains the working implementation until Fovea reaches parity.
 
-This is the target design for `IdahoEv/Fovea`. It finalizes the code boundaries implied by [record schemas](workstream-schema.md), [record lifecycles](workstream-lifecycle.md), [settings](workstream-config.md) and [telemetry](workflow-telemetry.md). Nothing here is built.
+This is the target design for `IdahoEv/Fovea`. It finalizes the code boundaries implied by [record schemas](workstream-schema.md), [record lifecycles](workstream-lifecycle.md), [settings](workstream-config.md) and [telemetry](fovea/telemetry-design.md). Fovea now owns the workflow; dotfiles keeps personal and machine configuration.
 
 ## Runtime and distribution
 

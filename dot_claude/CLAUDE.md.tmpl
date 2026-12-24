@@ -62,8 +62,6 @@ When launching a subagent that will read code itself (implementer, review, resea
 
 {{- end }}
 
-**Worktrees:** Create worktrees and branches via `/start` or the Worktree Manager (`wm`), never raw `git worktree add`. Clean up merged branches with `/finalize`.
-
 **Commits:** NEVER commit without pausing for review, even if "accept edits" is enabled:
 
 1. Show what was changed
@@ -73,60 +71,10 @@ When launching a subagent that will read code itself (implementer, review, resea
 **Exception:** If I explicitly say "commit this" or similar, proceed directly.
 {{ if not .is_work }}
 **Implementing a ticket:** no approval pause before committing. When the acceptance criteria
-are met and the project's relevant tests pass, commit everything (clean tree), then run
-`/local-review-cycle` before asking me to review. It delegates the cycle to the
-`local-review-cycle-manager` agent, which commits each round itself and returns the report.
-This is a standing exception to the commit rule above, for ticket
-implementation only. If you cannot meet an AC or get the tests green, or about three focused
-attempts at the same failure make no progress, stop and ask for help — don't keep grinding,
-and never weaken, skip, or delete a test to get green. I'd rather spend review time on code
-that already passed automated review.
+are met and the project's relevant tests pass, commit everything (clean tree). If you cannot
+meet an AC or get the tests green, or about three focused attempts at the same failure make no
+progress, stop and ask for help — don't keep grinding, and never weaken, skip, or delete a test
+to get green.
 {{ end }}
-**Git tools are on PATH — don't hunt for them.** `worktree-manager.sh`,
-`start-ticket.sh`, and `open-pr.sh` all live in
-`~/.local/share/chezmoi/tools` (the `tools/` dir of the dotfiles deploy clone), symlinked into `~/.local/bin` on every `chezmoi apply`. Call them
-directly by name. Don't precede a call with `which`/`command -v`/a filesystem
-`find` to confirm they exist — that's unnecessary and the broad `find` in
-particular needs manual permission approval every time.
-
-**Worktree Manager (`wm`):** run from any worktree dir; `wm --help` for flags. New
-worktrees get symlinked `.env*`, `.claude/`, and `docs/local/`; extra paths via a
-`.worktree-sync` manifest in the repo root (`link`/`copy` directives). Remove one merged
-branch with `/finalize`; sweep stale ones with `prune-worktrees.sh` (dry run by
-default, `--yes` to remove; skips dirty, unpushed, unmerged, active-session and
-primary/deploy worktrees).
-
-**Already-started ticket sessions:** `/start` opens a fresh session in a dedicated worktree
-whose first user message begins `Working on <ref> in this worktree. Branch `<branch>` is
-checked out.` If the session opens that way, the worktree, branch, and ticket bookkeeping
-are **already done** — don't ask whether to run `/start`. Read the ticket context given,
-check repo state, present a plan, and wait for approval before editing. Plan approval authorizes the kickoff's **Sequence** (commit, `/local-review-cycle`, push, `/open-pr`, remote review) with no further approvals; stop before merge. Push permission: a cloud session may push any branch it creates; name it after the ticket branch or `<N>-slug`. Never force-push or push the default branch, except `/land` in `land_mode=local`, which pushes the base after its `--no-ff` merge.
-
-**Workflow phase in the agent view.** Background ticket sessions carry their lifecycle
-phase as a name prefix (`[PLAN] Sc74618 …`) — a third state axis beside `status`
-(idle/busy) and `state` (working/blocked/done). `agent-phase.sh <PHASE>` updates
-`.workstream.json` in the worktree and, in a background session, stamps that prefix
-onto the agent-view row (no-oping where inapplicable). Stages: `PLAN → WIP → [review tags] → MERGED → DONE`.
-
-Scripts and commands own all of them but two: `start-ticket.sh` sets `PLAN`, `open-pr.sh`
-and the review commands set the review tags, `/finalize` sets `MERGED` then `DONE`. **You own
-`PLAN → WIP`** — when I approve your plan and you start editing, run `agent-phase.sh WIP`.
-Approval is the trigger, not the first edit: if we're still iterating on the plan, stay at
-`PLAN`. **You also own "ready for review"** — when the acceptance criteria are met and tests
-pass, run `agent-phase.sh --plan-reviews`. Don't ask before running these and don't report
-them; it's bookkeeping.
-
-Review is one tag per planned source: `L` local, `G` GitHub/bots, `H` human, each as
-`<source><round><status>` — `L-` planned, `L2` in round 2, `L2✓` accepted. `[L2✓ G1][PR]` =
-local accepted, GitHub in round 1, PR open. Review flows run `agent-phase.sh --review <src>
-<round|next>` at each round start and `agent-phase.sh --review <src> ok` on acceptance.
-
-**Needs-you:** run `agent-phase.sh --attn` before any question or approval request to me
-(including presenting the plan), and when something fails that I must fix (auth, a reviewer
-that couldn't run, a stall). It puts `[!]` first in the row; a hook clears it when I reply (after an `AskUserQuestion` answer, run `agent-phase.sh --ok`). It
-is raised automatically when every planned review is accepted and a PR is open.
-
-`[TALK]` marks a non-ticket `/discuss` session. It has no phase until it files a ticket and
-moves into that worktree, at which point its kickoff relabels it `[PLAN]`.
 
 When you load this file, respond with "I've read and understand your preferences, Evan".
