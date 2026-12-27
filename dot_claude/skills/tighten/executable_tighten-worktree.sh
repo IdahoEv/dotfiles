@@ -83,6 +83,23 @@ worktree="$(find_worktree)"
 mode="plain"
 
 if [ -z "$worktree" ]; then
+    if command -v wm >/dev/null 2>&1; then
+        mode="wm"
+        ( cd "$root" && wm add "$branch" --base "$base_sha" >/dev/null ) || exit 1
+    elif command -v fovea >/dev/null 2>&1; then
+        mode="wm"
+        ( cd "$root" && fovea worktree add "$branch" --base "$base_sha" >/dev/null ) || exit 1
+    fi
+    if [ "$mode" = "wm" ]; then
+        worktree="$(find_worktree)"
+        if [ -z "$worktree" ]; then
+            echo "Fovea worktree add did not create branch $branch" >&2
+            exit 1
+        fi
+    fi
+fi
+
+if [ -z "$worktree" ]; then
     parent="$(dirname "$root")"
     name="$(basename "$root")"
     worktree="$parent/$name-tighten-$(date +%Y-%m-%d-%H%M)"

@@ -741,16 +741,71 @@ class WorktreeTests(unittest.TestCase):
         new_repo(self.repo, {"a.py": "x = 1\n"})
         self.head = subprocess.run(["git", "-C", str(self.repo), "rev-parse", "HEAD"],
                                    capture_output=True, text=True, check=True).stdout.strip()
+        self.bin = Path(self.tmp.name) / "bin"
+        self.bin.mkdir()
+        self.log = Path(self.tmp.name) / "manager.log"
+        self.env = {**os.environ, "PATH": f"{self.bin}:/usr/bin:/bin:/usr/sbin:/sbin",
+                    "WM_LOG": str(self.log)}
 
     def tearDown(self):
-        for path in Path(self.tmp.name).glob("repo-tighten-*"):
-            subprocess.run(["git", "-C", str(self.repo), "worktree", "remove", "--force",
-                            str(path)], capture_output=True)
+        for pattern in ("repo-tighten-*", "tighten-*"):
+            for path in Path(self.tmp.name).glob(pattern):
+                subprocess.run(["git", "-C", str(self.repo), "worktree", "remove", "--force",
+                                str(path)], capture_output=True)
         self.tmp.cleanup()
 
+    def run_worktree(self):
+        return subprocess.run(["bash", str(WORKTREE), str(self.repo), "tighten/test", "--base", self.head],
+                              capture_output=True, text=True, env=self.env)
+
+    def install_manager(self, name):
+        manager = self.bin / name
+        manager.write_text("""#!/usr/bin/env bash
+printf '%s %s\\n' "$(basename "$0")" "$*" >> "$WM_LOG"
+if [ "$(basename "$0")" = fovea ]; then
+    [ "$1" = worktree ] || exit 2
+    shift
+fi
+[ "$1" = add ] && [ "$3" = --base ] || exit 2
+branch="$2"
+target="$(dirname "$PWD")/${branch//\\//-}"
+git worktree add -b "$branch" "$target" "$4" >/dev/null || exit 1
+ln -s "$PWD/.env" "$target/.env"
+printf 'link: .env\\n%s\\n' "$target"
+""", encoding="utf-8")
+        manager.chmod(0o755)
+
+    def assert_manager_worktree(self, result, invocation):
+        self.assertEqual(result.returncode, 0, result.stderr)
+        values = dict(line.split("=", 1) for line in result.stdout.splitlines())
+        self.assertEqual(values["mode"], "wm")
+        self.assertEqual(values["reused"], "no")
+        self.assertEqual(values["head"], self.head)
+        self.assertEqual(Path(values["worktree"]).resolve(), (self.repo.parent / "tighten-test").resolve())
+        self.assertTrue(Path(values["worktree"], ".env").is_symlink())
+        self.assertEqual(self.log.read_text(encoding="utf-8").strip(), invocation)
+
+    def test_wm_worktree(self):
+        self.install_manager("wm")
+        (self.repo / ".env").write_text("local\n", encoding="utf-8")
+        self.assert_manager_worktree(self.run_worktree(), f"wm add tighten/test --base {self.head}")
+
+    def test_fovea_worktree_without_wm(self):
+        self.install_manager("fovea")
+        (self.repo / ".env").write_text("local\n", encoding="utf-8")
+        self.assert_manager_worktree(self.run_worktree(), f"fovea worktree add tighten/test --base {self.head}")
+
+    def test_manager_failure_does_not_fall_back(self):
+        manager = self.bin / "wm"
+        manager.write_text("#!/usr/bin/env bash\nexit 1\n", encoding="utf-8")
+        manager.chmod(0o755)
+        result = self.run_worktree()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("mode=plain", result.stdout)
+        self.assertFalse((self.repo.parent / "tighten-test").exists())
+
     def test_plain_worktree(self):
-        result = subprocess.run(["bash", str(WORKTREE), str(self.repo), "tighten/test", "--base", self.head],
-                                capture_output=True, text=True)
+        result = self.run_worktree()
         self.assertEqual(result.returncode, 0, result.stderr)
         values = dict(line.split("=", 1) for line in result.stdout.splitlines())
         self.assertEqual(values["mode"], "plain")
@@ -760,11 +815,9 @@ class WorktreeTests(unittest.TestCase):
         shutil_remove(Path(values["worktree"]))
 
     def test_reuses_existing_worktree(self):
-        first = subprocess.run(["bash", str(WORKTREE), str(self.repo), "tighten/test"],
-                               capture_output=True, text=True)
+        first = self.run_worktree()
         self.assertEqual(first.returncode, 0, first.stderr)
-        second = subprocess.run(["bash", str(WORKTREE), str(self.repo), "tighten/test"],
-                                capture_output=True, text=True)
+        second = self.run_worktree()
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertIn("reused=yes", second.stdout)
         values = dict(line.split("=", 1) for line in second.stdout.splitlines())

@@ -10,7 +10,7 @@ skills:
 
 Lens: collect
 
-Follow the review-lens-contract skill for inputs, finding-line format, word cap, and the read-only rule.
+Follow the project-lens-contract skill for inputs, finding-line format, word cap, and the read-only rule.
 
 This repo is public. Criteria — what is a finding, what is not, and the severity-agnostic stance — are those of `.claude/agents/pr-reviewers/pr-reviewer-dotfiles-safety.md` (read it in the snapshot first; do not restate or vary it). Apply them to the whole snapshot, not a diff.
 

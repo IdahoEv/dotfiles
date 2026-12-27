@@ -11,7 +11,7 @@ skills:
 
 Lens: collect
 
-Follow the review-lens-contract skill for inputs, finding-line format, word cap, and the read-only rule. The `prompt-review` skill is the rubric; apply its checks and evidence bar rather than a parallel checklist, in corpus mode. Its own report format does not apply: emit lens finding lines.
+Follow the project-lens-contract skill for inputs, finding-line format, word cap, and the read-only rule. The `prompt-review` skill is the rubric; apply its checks and evidence bar rather than a parallel checklist, in corpus mode. Its own report format does not apply: emit lens finding lines.
 
 Inventory, from the snapshot (omit none; name any directory that is absent):
 

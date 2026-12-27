@@ -318,6 +318,17 @@ check "probe: branch"       main        "$(fact "$out" default_branch)"
 check "probe: source"       probe       "$(fact "$out" default_branch_source)"
 check "probe: compare ref"  origin/main "$(fact "$out" chezmoi_source_compare_ref)"
 
+# ---- branch ticket parsing --------------------------------------------------
+git -C "$DEV" worktree add -q --no-track -b feature/Is123-ticket "$ROOT/prefixed" origin/main
+out="$(run_facts "$ROOT/prefixed")"
+check "prefixed branch ticket" 123 "$(fact "$out" standing_ticket)"
+check "prefixed branch ticket provider" github "$(fact "$out" ticket_provider)"
+
+git -C "$DEV" worktree add -q --no-track -b 1-ticket "$ROOT/one-digit" origin/main
+out="$(run_facts "$ROOT/one-digit")"
+check "one-digit branch ticket" 1 "$(fact "$out" standing_ticket)"
+check "one-digit branch ticket provider" github "$(fact "$out" ticket_provider)"
+
 # ---- help and read-only -----------------------------------------------------
 has "help documents srcpath" "$("$WC" --help)" "srcpath"
 before="$(git -C "$DEPLOY" status --porcelain)"

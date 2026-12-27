@@ -577,19 +577,20 @@ wf::project_facts() {
     printf 'workflow_branch_prefix=%s\n' "$(wf::json_str "$cfg" branch_prefix)"
   else
     local from_branch="" scheme=""
-    case "$branch" in
-      Is[0-9]*|Is[0-9]*+*)
-        from_branch="${branch#Is}"
-        from_branch="${from_branch%%[-/+]*}"
-        scheme=github ;;
-      *sc-[0-9]*)
-        from_branch="${branch##*sc-}"
-        from_branch="${from_branch%%[!0-9]*}"
-        scheme=shortcut ;;
-      [1-9][0-9]*-*)
-        from_branch="${branch%%-*}"
-        scheme=github ;;
-    esac
+    if [[ "$branch" =~ (^|/)Is([0-9]+)(\+[0-9]+)*(-|/|$) ]]; then
+      from_branch="${BASH_REMATCH[2]}"
+      scheme=github
+    else
+      case "$branch" in
+        *sc-[0-9]*)
+          from_branch="${branch##*sc-}"
+          from_branch="${from_branch%%[!0-9]*}"
+          scheme=shortcut ;;
+        [1-9]-*|[1-9][0-9]*-*)
+          from_branch="${branch%%-*}"
+          scheme=github ;;
+      esac
+    fi
     printf 'workflow_config=\nworkflow_branch_prefix=\n'
     printf 'standing_ticket=%s\n' "$from_branch"
     printf 'standing_ticket_source=%s\n' "$([ -n "$from_branch" ] && echo branch || echo none)"
