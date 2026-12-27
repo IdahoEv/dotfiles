@@ -4,9 +4,10 @@ Read this when `wf-context.sh` reports `dotfiles_source=dev` or `deploy`.
 
 `dev` — this checkout is a dev/ticket worktree of the dotfiles source. Edits are
 committed here and reach the machine through the ticket flow. `deploy` — you are
-in the deploy clone (`main` only): no edits here; skip to "Ship it" below, which
-is the pull/apply step. Either way the deploy clone (`chezmoi_deploy_root`,
-normally `~/.local/share/chezmoi`) is never edited or committed to.
+in the deploy clone: no edits here; skip to "Ship it" below, which is the
+pull/apply step. Either way the deploy clone (`chezmoi_deploy_root`, normally
+`~/.local/share/chezmoi`) is never edited or committed to. On the Mac it may track
+the dogfooding branch; other machines keep `main` as the rollback source.
 
 The sections before "Ship it" describe `dev` only.
 
@@ -19,7 +20,7 @@ A ticket worktree has no upstream, so the counts are measured against
 git rebase origin/<default>` here before editing, or the PR will not merge
 cleanly. `chezmoi_source_dirty_files` > 0 — work already in flight; say so
 before adding. In `dev`, `_ahead_origin` is this branch's own commits awaiting
-the PR, not a sync problem; in `deploy` it means local commits in the main-only
+the PR, not a sync problem; in `deploy` it means local commits in the deploy
 clone — stop and report.
 
 `chezmoi_healthy=no` (the source state won't load) makes the chezmoi-derived
@@ -110,20 +111,18 @@ chezmoi apply ~/.claude/<path>
 The deploy clone is the thing that must not be committed to; committing in the
 worktree is the normal flow. Check `chezmoi_deploy_behind_origin` — after a
 merge it is usually the count that needs pulling. If `chezmoi_deploy_dirty_files`
-is non-zero or `chezmoi_deploy_branch` is not `main`, stop and report: someone
-left local state there. If `chezmoi_deploy_pull_rebase` is not `true`, plain
-`pull` will make merge commits — offer `git -C <deploy> config pull.rebase true`
-(per clone, so each machine needs it).
+is non-zero, stop and report: someone left local state there. Its branch should
+match the machine's configured base (`main` on rollback machines, the dogfooding
+branch on the Mac). If `chezmoi_deploy_pull_rebase` is not `true`, plain `pull`
+will make merge commits — offer `git -C <deploy> config pull.rebase true` (per
+clone, so each machine needs it).
 
 `tools/` is chezmoi-ignored and runs in place from the deploy clone, so a pull
-updates it and no apply is needed.
-
-If `/finalize` step 4 reported `updated` or `already up to date`, it already ran
-the update here — don't repeat it. If it was skipped or failed, follow the above
-yourself.
+updates the remaining bootstrap/MCP helpers and no apply is needed.
 
 ## Verify a prompt change
 
-`/governor` and `/start` are loaded by the session that runs them. Verify a
-change in a fresh session after the pull and apply; the editing session keeps
-its loaded copy (see the authoring note in `SKILL.md` §6).
+Personal commands, skills and the global CLAUDE.md are loaded by the session
+that reads them. Verify a change in a fresh session after the pull and apply;
+the editing session keeps its loaded copy (see the authoring note in `SKILL.md`
+§6).

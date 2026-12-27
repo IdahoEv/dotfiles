@@ -14,7 +14,7 @@ changes, no `gh` writes.
 /walkthrough --pr 297                          # any PR in this repo
 /walkthrough --local                           # no PR yet: origin/<default>...HEAD
 /walkthrough the description text of ticket 1234
-/walkthrough docs/workflow-architecture.md
+/walkthrough docs/bootstrap-mac.md
 /walkthrough --pr 297 --audience "Ruby dev, new to Rust and this repo" --from src/api.rs
 ```
 

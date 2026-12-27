@@ -7,10 +7,8 @@
 ## Key documents
 - GitHub issues on this repo — the tracker. **Repo is public: never put sensitive information in issues, PRs, or commits.**
 - Intake issues filed from other repos by `/workflow` land in this tracker and are triaged with the rest; their evidence is subject to the public-repo rule above.
-- `docs/workflow-architecture.md` — review/workflow architecture; must be checked for updates in any PR that changes the workflow.
 - `docs/platform-audit.md` — cross-platform support audit.
-- `docs/workflow-telemetry.md` — workflow telemetry design.
-- `docs/cloud-workflow.md` — how cloud agents run the workflow commands.
+- Fovea's repository — ticket/worktree workflow, its agents, commands and tools.
 
 ## Repositories
 - **dotfiles** (this repo) — source of truth
@@ -20,17 +18,10 @@
 - **chezmoi** — applies this repo to each machine
 
 ## Issue labels
-Goal: make the full workstream command set (`/governor`, `/groom`, `/pick` through `/local-review-cycle` and `/finalize`) work identically across every backend and location.
 
 | Label | Meaning |
 | --- | --- |
-| `agy-parity` | Command support parity for `agy` agents (all Claude Code workflow commands, including `/finalize` and `/groom`) |
-| `codex-parity` | Command support parity for Codex agents |
-| `tmux-parity` | Tmux dashboard feature parity with Claude Code's agents view |
-| `cloud-claude-parity` | All workflow commands available in Claude Code cloud sessions |
-| `cloud-agy-parity` | All workflow commands available in Antigravity/Gemini cloud sessions |
-| `cloud-codex-parity` | All workflow commands available in ChatGPT Codex cloud sessions |
-| `workflow` | Improvements or consistency to the workflow itself (existing commands, new commands, efficiency, developer UI) |
+| `workflow` | Personal preferences, machine config and coordination with Fovea's workflow ownership |
 
 ## Standing responsibilities
 - Keep dotfiles free of project- or repo-specific information, especially work repos.

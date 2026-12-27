@@ -14,4 +14,4 @@ Observed on 2026-11-14; transcript evidence rechecked on 2026-11-16. Installatio
 
 CLI-resume evidence comes from implementer task `01a1d793-2cb3-7423-972e-9e8c2bd13f87`, whose final interrupted turn reports skipping the update prompt and continuing without trusting hooks; no global setting changed. Review did not rerun the interactive CLI or inspect its terminal recording.
 
-This smoke did not exercise real ticket setup, ordered multi-ticket launches, review/repair, PR creation or finalize. See [validation commands](codex-cli-workflow.md#validation) for fixture-based protocol, lifecycle and existing-Claude regression coverage.
+This smoke did not exercise real ticket setup, ordered multi-ticket launches, review/repair, PR creation or finalize. Its fixture-based validation commands and workflow implementation have moved to Fovea.

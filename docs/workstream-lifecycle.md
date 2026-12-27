@@ -94,7 +94,7 @@ The only stored state is **active**. Finished and dropped are outcomes, logged a
 
 | Transition | Owner and trigger | Effect |
 | --- | --- | --- |
-| Create | Kickoff (`/start` → `start-ticket.sh`), `/iterate` (not built yet), talk promotion, or your request for an existing worktree | A permanent ID, an active record in the worktree and a list entry. |
+| Create | Fovea ticket kickoff (`/start`), `/iterate` (not built yet), talk promotion, or your request for an existing worktree | A permanent ID, an active record in the worktree and a list entry. |
 | Update | Workflow commands, and the general editing command | [Expected changes](workstream-concept.md#records-and-storage) are picked up; surprises pause and ask. A command that moves the worktree updates the list entry. |
 | PR merged | `/merge`, or a command that finds the merge | Only the PR's state changes. |
 | Finish | `/finalize`, so also `/land` | Asks first if commits are unpushed or no PR merged. Logs, then destroys the records and the list entry. |
@@ -102,7 +102,7 @@ The only stored state is **active**. Finished and dropped are outcomes, logged a
 
 Finish and drop destroy linked session records first and the workstream record last. An interrupted run leaves the workstream active; run it again. A rerun may log an event twice.
 
-[`prune-worktrees.sh`](../tools/lib/prune_worktrees.py) must skip and report any worktree with an active workstream. Run `/finalize` to finish it. This behavior is pending implementation.
+Fovea's worktree pruning must skip and report any worktree with an active workstream. Run its finish flow to finish it. This behavior is pending implementation.
 
 ## Before a record is destroyed
 
@@ -113,7 +113,7 @@ The [telemetry design](fovea/telemetry-design.md#what-happens-in-common-cases) d
 | Session | Agent, native session ID, repo or project, **transcript path**, and, if it was linked, the workstream ID and any readable tickets |
 | Workstream | Outcome (finished or dropped), workstream ID, repo and tickets |
 
-- Logging the path is a deliberate exception to the [telemetry rule](workflow-telemetry.md#events) against transcript paths.
+- Logging the path is a deliberate exception to the [telemetry rule](fovea/telemetry-design.md#event-catalog) against transcript paths.
 - If the write fails, the record stays. If telemetry is disabled, destruction proceeds.
 - Transcripts are not copied. Agents may delete them on their own schedule (`cleanupPeriodDays` is 30 for Claude Code here), so a logged or stored path can point to nothing.
 - **Gap:** today's logger drops events from outside a ticket branch, but every session must be logged. It also reports success when a write fails and cuts values to 200 characters. Destruction needs to learn of a dropped or failed write, and to log the full path.

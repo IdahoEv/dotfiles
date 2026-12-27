@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """chezmoi modify script for ~/.gemini/antigravity-cli/settings.json.
 
-Owns $schema and permissions; everything else on disk passes through
-untouched, notably the machine-local trustedWorkspaces list.
+Owns $schema, the statusline and permissions; everything else on disk
+passes through untouched, notably the machine-local trustedWorkspaces list.
 
-Merge semantics: dicts merge per-key, arrays are replaced wholesale.
-The command allow list mirrors the Bash allow list in
-dot_claude/modify_private_settings.json.tmpl; keep them in sync. Left out
-of AGY: the Shortcut curl entry (the curl deny wins), WebSearch/WebFetch
-and Edit rules (different mechanisms).
+Merge semantics: dicts merge per-key, arrays are replaced wholesale except
+for Fovea's write_file(<root>/**) grants, which stay appended to the allow
+list when this script runs. The remaining command allow list mirrors the
+Bash allow list in dot_claude/modify_private_settings.json.tmpl; keep them
+in sync. Left out of AGY: the Shortcut curl entry (the curl deny wins),
+WebSearch/WebFetch and Edit rules (different mechanisms). Fovea supplies
+the statusline and workflow permissions; workflow script grants are not
+managed here.
 """
 
 import json
@@ -19,7 +22,7 @@ MANAGED = json.loads(r"""
   "$schema": "https://antigravity.google/schemas/v1/settings.json",
   "statusLine": {
     "type": "command",
-    "command": "{{ .chezmoi.homeDir }}/.gemini/antigravity-cli/statusline.sh",
+    "command": "fovea statusline --tool agy",
     "padding": 0,
     "enabled": true,
     "stack_with_default": false
@@ -34,31 +37,15 @@ MANAGED = json.loads(r"""
       "command(stat)",
       "command(chezmoi)",
       "command(agy)",
-      "command(start-ticket.sh)",
-      "command(open-pr.sh)",
-      "command(pr-body.sh)",
-      "command(wf-event.sh)",
-      "command(wf-backfill.sh)",
-      "command(repo-facts.sh)",
-      "command(project-config.sh)",
-      "command(review-unattended.sh)",
-      "command(request-review.sh)",
-      "command(sync-gate.sh)",
-      "command(merge-run.sh)",
-      "command(sync-run.sh)",
-      "command(workflow-manifest.sh)",
-      "command(agent-phase.sh)",
       "command(ast-grep)",
       "command(sg)",
       "command(short)",
       "command(grep)",
       "command(dotnet)",
-      "command(regex:^{{ .chezmoi.homeDir }}/\\.local/bin/(start-ticket|open-pr|pr-body|wf-event|wf-backfill|repo-facts|project-config|review-unattended|request-review|workflow-manifest|agent-phase)\\.sh([ \\t]+[^;|&`$()<>\\r\\n]+)?$)",
       "command(regex:^(bash )?({{ .chezmoi.homeDir }}/Documents/Development/[Dd]otfiles/[^/\\s]+/)?tools/[^\\s/]+\\.test\\.sh([ \\t]+[^;|&`$()\\r\\n]+)?$)",
       "command(regex:^python3 -m (unittest|pytest)([ \\t]+[^;|&`$()\\r\\n]+)?$)",
       "command(regex:yarn (live|install|db|tsc).*)",
       "command(regex:yarn (build|test|lint).*)",
-      "command(regex:^(bash )?{{ .chezmoi.homeDir }}/\\.claude/skills/github-review-procedure/(github-review-poll|github-review-state)\\.sh([ \\t]+[^;|&`$()\\r\\n]+)?$)",
       "command(regex:^(bash )?{{ .chezmoi.homeDir }}/\\.claude/skills/workflow/wf-context\\.sh([ \\t]+[^;|&`$()\\r\\n]+)?$)",
       "command(docker-compose)",
       "read_file({{ .chezmoi.homeDir }}/.local/share/chezmoi)",
@@ -89,6 +76,14 @@ def merge(base, over):
 
 raw = sys.stdin.read()
 current = json.loads(raw) if raw.strip() else {}
+existing_allow = current.get("permissions", {}).get("allow", [])
 merge(current, MANAGED)
+if isinstance(existing_allow, list) and isinstance(current.get("permissions", {}).get("allow"), list):
+    # Fovea appends sandbox grants; replacing the managed allow list must not erase them.
+    grants = [entry for entry in existing_allow if isinstance(entry, str) and entry.startswith("write_file(")]
+    allow = current["permissions"]["allow"]
+    for grant in grants:
+        if grant not in allow:
+            allow.append(grant)
 json.dump(current, sys.stdout, indent=2, ensure_ascii=False)
 sys.stdout.write("\n")

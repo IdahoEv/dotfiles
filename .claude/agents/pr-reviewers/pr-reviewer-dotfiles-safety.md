@@ -5,7 +5,7 @@ description: Reviews dotfiles branch diffs for references to private, closed-sou
 model: sonnet
 tools: Read, Glob, Grep, Bash
 skills:
-  - reviewer-contract
+  - pr-reviewer-contract
 ---
 
 This repo is public. It deploys to every machine the user owns, and every

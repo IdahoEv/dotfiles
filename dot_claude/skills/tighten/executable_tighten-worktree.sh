@@ -79,17 +79,24 @@ if [ -n "$existing" ]; then
     exit 0
 fi
 
-mode="plain"
-config_root="$(git -C "$root" config --get worktreeManager.configRoot 2>/dev/null || true)"
-if [ -n "$config_root" ] && [ -d "$config_root" ] \
-        && command -v worktree-manager.sh >/dev/null 2>&1; then
-    mode="wm"
-    ( cd "$root" && worktree-manager.sh "$branch" >/dev/null ) || true
-fi
-
 worktree="$(find_worktree)"
-if [ -z "$worktree" ] && [ "$mode" = "wm" ]; then
-    mode="plain"
+mode="plain"
+
+if [ -z "$worktree" ]; then
+    if command -v wm >/dev/null 2>&1; then
+        mode="wm"
+        ( cd "$root" && wm add "$branch" --base "$base_sha" >/dev/null ) || exit 1
+    elif command -v fovea >/dev/null 2>&1; then
+        mode="wm"
+        ( cd "$root" && fovea worktree add "$branch" --base "$base_sha" >/dev/null ) || exit 1
+    fi
+    if [ "$mode" = "wm" ]; then
+        worktree="$(find_worktree)"
+        if [ -z "$worktree" ]; then
+            echo "Fovea worktree add did not create branch $branch" >&2
+            exit 1
+        fi
+    fi
 fi
 
 if [ -z "$worktree" ]; then
