@@ -317,6 +317,24 @@ class TicketParsing(Base):
             self.assertEqual(repo_facts.ticket_from_branch("sc#74.75-fix", repo), "74")
             self.assertEqual(repo_facts.ticket_scheme("sc#74.75-fix", repo), "shortcut")
 
+    def test_configured_key_template_punctuation_discovery(self):
+        with tempfile.TemporaryDirectory() as repo:
+            subprocess.run(["git", "-C", repo, "init", "-q"], check=True)
+            ws_dir = os.path.join(repo, ".workstreams")
+            os.makedirs(ws_dir, exist_ok=True)
+            with open(os.path.join(ws_dir, "settings.json"), "w", encoding="utf-8") as fh:
+                json.dump({"key.template": "{provider}{chain:first}."}, fh)
+            self.assertEqual(repo_facts.ticket_from_branch("Is12.-retry-guard", repo), "12")
+            self.assertEqual(repo_facts.ticket_scheme("Is12.-retry-guard", repo), "github")
+            self.assertEqual(repo_facts.ticket_from_branch("feat/Is12.-retry-guard", repo), "12")
+            self.assertEqual(repo_facts.ticket_from_branch("sc-74.-retry-guard", repo), "74")
+            self.assertEqual(repo_facts.ticket_scheme("sc-74.-retry-guard", repo), "shortcut")
+            with open(os.path.join(ws_dir, "settings.local.json"), "w", encoding="utf-8") as fh:
+                json.dump({"branch.key_template": "{chain}.", "provider": "shortcut"}, fh)
+            self.assertEqual(repo_facts.ticket_from_branch("12.-retry-guard", repo), "12")
+            self.assertEqual(repo_facts.ticket_scheme("12.-retry-guard", repo), "shortcut")
+            self.assertEqual(repo_facts.ticket_from_branch("release/2.-fix", repo), "")
+
 
 class RepoKey(Base):
     def test_url_matrix(self):

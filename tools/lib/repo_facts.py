@@ -186,22 +186,99 @@ def _sep_pattern(dir_: str | None) -> str:
     return "(?:" + "|".join(re.escape(s) for s in ordered) + ")"
 
 
+def _provider_pattern(dir_: str | None, opt: str = "", capture: bool = True) -> str:
+    candidates: list[str] = []
+    if dir_:
+        if opt == "brief":
+            candidates.append(conf_get("provider.brief", dir_))
+        elif opt == "full":
+            candidates.append(conf_get("provider.full", dir_))
+        else:
+            candidates.append(conf_get("provider.brief", dir_))
+            candidates.append(conf_get("provider.full", dir_))
+    if opt == "brief":
+        candidates.extend(["sc-", "Is"])
+    elif opt == "full":
+        candidates.extend(["shortcut", "Issue"])
+    else:
+        candidates.extend(["shortcut", "Issue", "sc-", "Is"])
+    ordered = sorted({c for c in candidates if c}, key=len, reverse=True)
+    body = "|".join(re.escape(c) for c in ordered)
+    return f"(?P<prov>{body})" if capture else f"(?:{body})"
+
+
+def _match_configured_key_template(branch: str, dir_: str | None, sep: str) -> tuple[str, str] | None:
+    if not dir_:
+        return None
+    tmpl = conf_get("branch.key_template", dir_) or conf_get("key.template", dir_)
+    if not tmpl or "{chain" not in tmpl:
+        return None
+    tokens = re.split(r"(\{[a-z]+(?::[A-Za-z0-9_+-]+)?\})", tmpl)
+    has_provider = False
+    for tok in tokens:
+        if not tok:
+            continue
+        if tok.startswith("{") and tok.endswith("}"):
+            if re.fullmatch(r"\{provider(?::[A-Za-z0-9_+-]+)?\}", tok):
+                has_provider = True
+            elif not re.fullmatch(r"\{chain(?::[A-Za-z0-9_+-]+)?\}", tok):
+                return None
+    first_tok = next((t for t in tokens if t), "")
+    unprefixed_head = not has_provider and first_tok.startswith("{chain")
+    parts = ["^" if unprefixed_head else r"(?:^|/)"]
+    id_pat = "[0-9]+" if has_provider else "[1-9][0-9]*"
+    seen_prov = False
+    seen_chain = False
+    for tok in tokens:
+        if not tok:
+            continue
+        pm = re.fullmatch(r"\{provider(?::([A-Za-z0-9_+-]+))?\}", tok)
+        if pm:
+            parts.append(_provider_pattern(dir_, pm.group(1) or "", capture=not seen_prov))
+            seen_prov = True
+        elif re.fullmatch(r"\{chain(?::([A-Za-z0-9_+-]+))?\}", tok):
+            if not seen_chain:
+                parts.append(rf"(?P<ticket>{id_pat})(?:{sep}[0-9]+)*")
+                seen_chain = True
+            else:
+                parts.append(rf"(?:[0-9]+(?:{sep}[0-9]+)*)")
+        else:
+            parts.append(re.escape(tok))
+    parts.append(r"(?:-|/|$)")
+    m = re.search("".join(parts), branch)
+    if not m:
+        return None
+    prov_tok = m.groupdict().get("prov") or ""
+    if prov_tok in ("sc-", "shortcut"):
+        scheme = "shortcut"
+    elif prov_tok in ("Is", "Issue"):
+        scheme = "github"
+    else:
+        prov = (conf_get("provider", dir_) or "").strip().lower()
+        scheme = prov if prov in ("shortcut", "github") else "github"
+    return m.group("ticket"), scheme
+
+
 def ticket_from_branch(branch: str, dir_: str | None = None) -> str:
     """Ticket id from .workstream.json (when dir_ is given) or branch name, or "".
 
     When parsing a branch:
-    1. New resolver key prefix (`^(?:Is|sc-)([0-9]+)(?:[+_,][0-9]+)*(?:-|/|$)`),
+    1. Configured `branch.key_template` / `key.template` when `dir_` is given.
+    2. New resolver key prefix (`^(?:Is|sc-)([0-9]+)(?:[+_,][0-9]+)*(?:-|/|$)`),
        returning the head ticket id.
-    2. Legacy Shortcut (`sc-<id>`, last match wins).
-    3. Custom configured provider prefix (`provider.brief` / `provider.full`) when `dir_` is given.
-    4. Unprefixed chain or bracketed key (`12+13+14-...`, `[12,13,14]-...`).
-    5. Legacy GitHub (`^([1-9][0-9]*)-`).
+    3. Legacy Shortcut (`sc-<id>`, last match wins).
+    4. Custom configured provider prefix (`provider.brief` / `provider.full`) when `dir_` is given.
+    5. Unprefixed chain or bracketed key (`12+13+14-...`, `[12,13,14]-...`).
+    6. Legacy GitHub (`^([1-9][0-9]*)-`).
     """
     if dir_:
         info = _record_ticket_info(dir_)
         if info:
             return info[0]
     sep = _sep_pattern(dir_)
+    tmpl_match = _match_configured_key_template(branch, dir_, sep)
+    if tmpl_match:
+        return tmpl_match[0]
     m = re.search(rf"(?:^|/)Is([0-9]+)(?:{sep}[0-9]+)*(?:-|/|$)", branch)
     if m:
         return m.group(1)
@@ -234,6 +311,9 @@ def ticket_scheme(branch: str, dir_: str | None = None) -> str:
         if info:
             return info[1]
     sep = _sep_pattern(dir_)
+    tmpl_match = _match_configured_key_template(branch, dir_, sep)
+    if tmpl_match:
+        return tmpl_match[1]
     if re.search(rf"(?:^|/)sc-[0-9]+(?:{sep}[0-9]+)*(?:-|/|$)", branch):
         return "shortcut"
     if re.search(rf"(?:^|/)Is[0-9]+(?:{sep}[0-9]+)*(?:-|/|$)", branch):
